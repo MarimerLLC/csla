@@ -73,7 +73,7 @@ namespace Csla.Analyzers.Tests
       await AssertReportedAsync(code, "Fetch", ": Item");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("[Create] private void Create() { }", "Create")]
     [DataRow("[CreateChild] private void CreateChild() { }", "CreateChild")]
     [DataRow("[FetchChild] private void FetchChild() { } [CreateChild] private void CreateChild(Child c) => LoadProperty(ItemProperty, c);", "FetchChild")]
@@ -200,7 +200,7 @@ namespace Csla.Analyzers.Tests
       Assert.AreEqual("A", user.Substring(location.SourceSpan.Start, location.SourceSpan.Length));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("LoadProperty(ItemProperty, dal.GetChild());")]
     [DataRow("LoadProperty((Csla.Core.IPropertyInfo)ItemProperty, dal.GetChild());")]
     [DataRow("LoadPropertyMarkDirty(ItemProperty, dal.GetChild());")]
@@ -220,7 +220,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("Mapper.Map(dal, this);")]
     [DataRow("new Loader(this);")]
     [DataRow("LoadFrom(dal);")]
@@ -249,7 +249,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("[Create] private void Create() => throw new NotSupportedException();")]
     [DataRow("[Create] private void Create() { throw new NotSupportedException(); }")]
     [DataRow("[Fetch] private System.Threading.Tasks.Task Fetch() => throw new NotSupportedException();")]
@@ -295,7 +295,7 @@ namespace Csla.Analyzers.Tests
       await AssertReportedAsync(code, "Fetch", ": Item");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("var self = this; self.LoadProperty(ItemProperty, dal.GetChild());")]
     [DataRow("this.LoadProperty(ItemProperty, dal.GetChild());")]
     [DataRow("base.LoadProperty(ItemProperty, dal.GetChild());")]

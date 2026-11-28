@@ -33,7 +33,7 @@ namespace Csla.Analyzers.Tests
       }
       """;
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("RegisterNotNullProperty<string>(nameof(Name), \"\")", "\"\"")]
     [DataRow("RegisterNotNullProperty<string>(nameof(Name), \"  \")", "\"  \"")]
     [DataRow("RegisterNotNullProperty<string>(_ => _.Name, \"\")", "\"\"")]
@@ -48,7 +48,7 @@ namespace Csla.Analyzers.Tests
       StringAssert.Contains(diagnostics[0].GetMessage(), "'Name'");
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("RegisterNotNullProperty<string>(nameof(Name), \"Name\")")]
     [DataRow("RegisterNotNullProperty<string>(nameof(Name), null)")]
     [DataRow("RegisterNotNullProperty<string>(nameof(Name), null, string.Empty)")]

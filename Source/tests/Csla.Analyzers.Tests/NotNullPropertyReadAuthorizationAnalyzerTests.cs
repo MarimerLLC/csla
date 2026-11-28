@@ -163,7 +163,7 @@ namespace Csla.Analyzers.Tests
         location.SourceTree.ToString().Substring(location.SourceSpan.Start, location.SourceSpan.Length));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("_ = BusinessRules.HasPermission(ApplicationContext, AuthorizationActions.ReadProperty, ItemProperty);")]
     [DataRow("_ = BusinessRules.HasPermissionAsync(ApplicationContext, AuthorizationActions.ReadProperty, ItemProperty, default);")]
     [DataRow("_ = Csla.Rules.BusinessRules.HasPermission(ApplicationContext, AuthorizationActions.ReadProperty, (object)ItemProperty);")]

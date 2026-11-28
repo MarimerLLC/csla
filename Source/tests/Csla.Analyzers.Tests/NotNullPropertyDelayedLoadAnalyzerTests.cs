@@ -37,7 +37,7 @@ namespace Csla.Analyzers.Tests
       }
       """;
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("BusinessBase", "public Child Item => LazyGetProperty(ItemProperty, () => new Child())!;", "LazyGetProperty")]
     [DataRow("BusinessBase", "public Child Item => LazyGetPropertyAsync(ItemProperty, Task.FromResult(new Child()))!;", "LazyGetPropertyAsync")]
     [DataRow("BusinessBase", "public Child Item => LazyReadProperty(ItemProperty, () => new Child())!;", "LazyReadProperty")]

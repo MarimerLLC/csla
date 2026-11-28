@@ -87,7 +87,7 @@ namespace Csla.Analyzers.Tests
         .Single();
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("NameOnly", false)]
     [DataRow("LiteralName", false)]
     [DataRow("LambdaName", false)]
@@ -116,7 +116,7 @@ namespace Csla.Analyzers.Tests
       Assert.AreEqual(expected, hasDefault, nameof(hasDefault));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("FromVariable")]
     [DataRow("FromMethod")]
     [DataRow("NoInitializer")]
@@ -127,7 +127,7 @@ namespace Csla.Analyzers.Tests
       Assert.IsFalse(NotNullPropertyRegistrations.IsNoDefaultReference(field, default));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("NameOnly", "NameOnlyName")]
     [DataRow("LiteralName", "Literal")]
     [DataRow("LambdaName", "LambdaTarget")]
@@ -162,7 +162,7 @@ namespace Csla.Analyzers.Tests
       Assert.AreEqual("Name", NotNullPropertyRegistrations.GetRegisteredName(field, default));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("NameOnly", true)]
     [DataRow("WithDefault", false)]
     [DataRow("ValueType", false)]

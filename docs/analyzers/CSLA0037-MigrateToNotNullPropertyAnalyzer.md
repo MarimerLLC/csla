@@ -2,7 +2,7 @@
 
 ## Issue
 
-This analyzer reports a `PropertyInfo<T>` registration that can move to `RegisterNotNullProperty`, so that its typed getter returns `T` instead of `T?` and needs no `!`. It reports only registrations whose migration has compile-time consequences only:
+This analyzer reports a `PropertyInfo<T>` registration that can move to `RegisterNotNullProperty`, so that its typed getter returns `T` instead of `T?` and needs no `!`. It reports only registrations whose migration needs no new load paths (see [Fix All](#code-fix) below for how null writes change):
 
 * a value type other than `Nullable<T>`;
 * `string`. The fix gives it `string.Empty` as its default value, so an unloaded property reads as `string.Empty`, as it did before;

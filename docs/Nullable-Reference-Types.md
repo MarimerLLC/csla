@@ -99,7 +99,7 @@ Analyzer [CSLA0033](analyzers/CSLA0033-NotNullPropertyNotLoadedAnalyzer.md) warn
 
 ### Writing null
 
-* A **`string`** property stores null as `string.Empty` on every write path: `SetProperty`, `LoadProperty`, the untyped and `*Convert` forms, business rule output and `AddOutValue`. Its setter never throws, and its getter never returns null once it holds a value.
+* A **`string`** property stores null as `string.Empty` on every write path: `SetProperty`, `LoadProperty`, the untyped and `*Convert` forms, business rule output and `AddOutValue`. Its setter never throws, and its getter never returns null once it holds a value. One exception: `AddOutValue(property, null)` first substitutes the property's default value, so a property registered with the default `"unknown"` receives `"unknown"`. Only a value that is still null after that becomes `string.Empty`. `AddOutValue(value)` doesn't substitute the default.
 * Any **other reference type** rejects null. `SetProperty`, `LoadProperty` and their untyped and `*Convert` forms throw `ArgumentNullException`, and the null isn't stored. In a business rule, `RuleContext.AddOutValue(value)` throws the same exception for a null value. `AddOutValue(property, null)` first substitutes the property's default value, so it throws only for a property without a default. A rule whose output value is still null gets an Error result, with nothing stored.
 
 The `CslaModelBinder` in ASP.NET Core and ASP.NET MVC 5 doesn't store a posted null in a not-null property of a non-`string` type. It leaves the property alone.
@@ -128,7 +128,7 @@ The object was checked, and the property is null anyway:
 The object is never checked:
 
 * an object created with `new`, or with `ApplicationContext.CreateInstanceDI`, rather than through the data portal;
-* an object that an `ObjectFactory` builds by hand, including the items of a list it builds, unless the factory calls `VerifyNotNullInvariant` on each one;
+* a child object or list item that an `ObjectFactory` builds by hand, without the child data portal, unless the factory calls `VerifyNotNullInvariant` on each one. The root object the factory returns is checked like any other root;
 * every object when a custom `IDataPortalServer` replaces CSLA's server-side data portal.
 
 To check an object yourself, call `NotNullInvariant.GetUnsatisfiedProperties(obj)`, which returns the properties that fail, or `NotNullInvariant.Verify(obj)`, which throws `InvalidOperationException` naming them. An `ObjectFactory` calls the protected `VerifyNotNullInvariant(obj)`. Each call checks one object and doesn't look into its children.
@@ -246,7 +246,7 @@ A not-null `string` property is safe to bind: a null from the control is stored 
 
 Two analyzers suggest moving `PropertyInfo<T>` registrations to `RegisterNotNullProperty`, where nullable annotations are enabled. Both are Info diagnostics with code fixes that change the field type, the registration and the getters' `!`:
 
-* [CSLA0037](analyzers/CSLA0037-MigrateToNotNullPropertyAnalyzer.md) reports value types, `string` (the fix adds the `string.Empty` default) and properties with a non-null default value. Their migration has compile-time consequences only, so **Fix All** is offered.
+* [CSLA0037](analyzers/CSLA0037-MigrateToNotNullPropertyAnalyzer.md) reports value types, `string` (the fix adds the `string.Empty` default) and properties with a non-null default value. Their migration needs no new load paths, so **Fix All** is offered. It can still change runtime behavior where the app writes null: a defaulted non-`string` reference property starts rejecting null writes with `ArgumentNullException`, and a `string` stores null as `string.Empty` on every write path.
 * [CSLA0038](analyzers/CSLA0038-MigrateToNotNullPropertyAnalyzer.md) reports the other non-nullable reference types without a default value, typically child objects. After the fix, the property must be loaded on every Create and Fetch path, so review the type's data portal operations first and fix one property at a time. Fix All isn't offered.
 
 Properties declared nullable, lazy-loaded properties and properties used with a delayed-load method aren't reported.

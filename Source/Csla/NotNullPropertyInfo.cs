@@ -25,7 +25,9 @@ namespace Csla
   /// <para>
   /// The framework does not invent a value at read time. It rejects null writes
   /// with <see cref="ArgumentNullException"/>, except for a <see cref="string"/>
-  /// property, which stores null as <see cref="string.Empty"/> on every write path; and
+  /// property, which stores null as <see cref="string.Empty"/> on every write path
+  /// (<c>RuleContext.AddOutValue(property, null)</c> substitutes the property's
+  /// default value first, so only a value that is still null is converted); and
   /// the data portal verifies at the end of the operation that completes an object
   /// (Create/Fetch, or Execute for a command) that the property holds a value.
   /// A property created with a default value is satisfied by that default; a

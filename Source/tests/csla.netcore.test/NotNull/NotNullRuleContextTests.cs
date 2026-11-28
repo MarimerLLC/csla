@@ -8,11 +8,11 @@
 
 #nullable enable
 
+using AwesomeAssertions;
+using AwesomeAssertions.Execution;
 using Csla.Core;
 using Csla.Rules;
 using Csla.Testing;
-using FluentAssertions;
-using FluentAssertions.Execution;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Csla.Test.NotNull

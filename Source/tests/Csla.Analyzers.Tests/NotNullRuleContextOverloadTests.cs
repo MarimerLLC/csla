@@ -65,7 +65,7 @@ namespace Csla.Analyzers.Tests
 
     private static string FirstParameterType(IMethodSymbol method) => method.OriginalDefinition.Parameters[0].Type.Name;
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("TypedGet", "NotNullPropertyInfo")]
     [DataRow("OldGet", "PropertyInfo")]
     [DataRow("TypedOut", "NotNullPropertyInfo")]
@@ -80,7 +80,7 @@ namespace Csla.Analyzers.Tests
       Assert.AreEqual(expectedParameterType, FirstParameterType(BoundMethod(model, root, useName)));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("TypedGet")]
     [DataRow("OldGet")]
     [DataRow("TypedOut")]

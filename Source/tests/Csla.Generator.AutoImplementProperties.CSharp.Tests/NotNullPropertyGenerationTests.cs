@@ -6,9 +6,9 @@
 // <summary>Tests for the generation of not-null properties (#5047)</summary>
 //-----------------------------------------------------------------------
 
+using AwesomeAssertions;
 using Csla.Generator.AutoImplementProperties.CSharp.AutoImplement;
 using Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperations;
-using FluentAssertions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 

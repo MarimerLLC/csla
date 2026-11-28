@@ -68,7 +68,7 @@ namespace Csla.Analyzers.Tests
       Assert.AreEqual(0, diagnostics.Count, string.Join(Environment.NewLine, diagnostics));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("int", "RegisterProperty<int>(nameof(Item))")]
     [DataRow("DateTime", "RegisterProperty<DateTime>(nameof(Item))")]
     [DataRow("int", "RegisterProperty<int>(nameof(Item), \"Item\", 42)")]
@@ -87,7 +87,7 @@ namespace Csla.Analyzers.Tests
       await AssertDiagnosticAsync(code, FixAll);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("RegisterProperty<Child>(nameof(Item))")]
     [DataRow("RegisterProperty<Child>(nameof(Item), \"Item\")")]
     [DataRow("RegisterProperty<Child>(nameof(Item), \"Item\", null)")]
@@ -101,7 +101,7 @@ namespace Csla.Analyzers.Tests
       await AssertDiagnosticAsync(code, Review);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("ReadOnlyBase<A>")]
     [DataRow("CommandBase<A>")]
     [DataRow("BusinessDocumentBase<A, Child>")]
@@ -120,7 +120,7 @@ namespace Csla.Analyzers.Tests
       await AssertDiagnosticAsync(code, Review);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("int?", "RegisterProperty<int?>(nameof(Item))", "int?")]
     [DataRow("string?", "RegisterProperty<string?>(nameof(Item))", "string?")]
     [DataRow("Child", "RegisterProperty<Child>(nameof(Item))", "Child?")]
@@ -138,7 +138,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("[AllowNull] public Child Item { get => GetProperty(ItemProperty)!; set => SetProperty(ItemProperty, value); }")]
     [DataRow("[MaybeNull] public Child Item => GetProperty(ItemProperty);")]
     public async Task SilentForNullabilityAttributes(string property)
@@ -164,7 +164,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("string")]
     [DataRow("int")]
     public async Task SilentWithNullableAnnotationsDisabled(string type)
@@ -176,7 +176,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("public Child Item => LazyGetProperty(ItemProperty, () => new Child())!;")]
     [DataRow("public Child Item => GetProperty(ItemProperty)!; public void Load() => LoadPropertyAsync(ItemProperty, System.Threading.Tasks.Task.FromResult(new Child()));")]
     public async Task SilentWhenUsedWithDelayedLoad(string member)
@@ -186,7 +186,7 @@ namespace Csla.Analyzers.Tests
       await AssertSilentAsync(code);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("[DoNotSerialize]")]
     [DataRow("[CalculatedProperty]")]
     public async Task SilentForNotSerializedReferenceWithoutDefault(string attribute)

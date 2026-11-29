@@ -33,8 +33,7 @@ namespace CslaMvcExample.Controllers
     // GET: Person/Details/5
     public async Task<ActionResult> Details(int id)
     {
-      var obj = await PersonInfoPortal.FetchAsync(id);
-      return View(obj);
+      return await ViewOrNotFoundAsync(() => PersonInfoPortal.FetchAsync(id));
     }
 
     // GET: Person/Create
@@ -65,8 +64,7 @@ namespace CslaMvcExample.Controllers
     // GET: Person/Edit/5
     public async Task<ActionResult> Edit(int id)
     {
-      var obj = await PersonEditPortal.FetchAsync(id);
-      return View(obj);
+      return await ViewOrNotFoundAsync(() => PersonEditPortal.FetchAsync(id));
     }
 
     // POST: Person/Edit/5
@@ -91,8 +89,7 @@ namespace CslaMvcExample.Controllers
     // GET: Person/Delete/5
     public async Task<ActionResult> Delete(int id)
     {
-      var obj = await PersonInfoPortal.FetchAsync(id);
-      return View(obj);
+      return await ViewOrNotFoundAsync(() => PersonInfoPortal.FetchAsync(id));
     }
 
     // POST: Person/Delete/5
@@ -123,6 +120,20 @@ namespace CslaMvcExample.Controllers
       catch
       {
         return RedirectToAction(nameof(Index));
+      }
+    }
+
+    // the DAL throws KeyNotFoundException for an unknown id; show that
+    // as a 404 instead of a server error
+    private async Task<ActionResult> ViewOrNotFoundAsync<T>(Func<Task<T>> fetch)
+    {
+      try
+      {
+        return View(await fetch());
+      }
+      catch (DataPortalException ex) when (ex.BusinessException is KeyNotFoundException)
+      {
+        return NotFound();
       }
     }
   }

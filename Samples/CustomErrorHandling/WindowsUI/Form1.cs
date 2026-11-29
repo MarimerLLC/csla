@@ -40,10 +40,7 @@ namespace WindowsUI
       }
       catch (DataPortalException ex)
       {
-        if (ex.BusinessException != null)
-          MessageBox.Show(ex.BusinessException.ToString(), "Server error:" + ex.BusinessException.Message);
-        else
-          MessageBox.Show(ex.ToString(), "Server error:" + ex.Message);
+        ShowServerError(ex);
       }
       catch (Exception ex)
       {
@@ -61,10 +58,7 @@ namespace WindowsUI
       }
       catch (DataPortalException ex)
       {
-        if (ex.BusinessException != null)
-          MessageBox.Show(ex.BusinessException.ToString(), "Server error:" + ex.BusinessException.Message);
-        else
-          MessageBox.Show(ex.ToString(), "Server error:" + ex.Message);
+        ShowServerError(ex);
       }
       catch (Exception ex)
       {
@@ -89,5 +83,29 @@ namespace WindowsUI
       }
     }
 
+    private static void ShowServerError(DataPortalException ex)
+    {
+      // Over a remote data portal the server exception isn't sent to the
+      // client, so BusinessException is null. The proxy's DataPortalException
+      // (an inner exception of the one DataPortal<T> throws) carries the
+      // server-side error details in ErrorInfo instead.
+      var errorInfo = FindErrorInfo(ex)?.BusinessErrorInfo;
+      if (errorInfo != null)
+        MessageBox.Show(errorInfo.Message, "Server error:" + errorInfo.ExceptionTypeName);
+      else if (ex.BusinessException != null)
+        MessageBox.Show(ex.BusinessException.ToString(), "Server error:" + ex.BusinessException.Message);
+      else
+        MessageBox.Show(ex.ToString(), "Server error:" + ex.Message);
+    }
+
+    private static DataPortalException FindErrorInfo(Exception ex)
+    {
+      for (var current = ex; current != null; current = current.InnerException)
+      {
+        if (current is DataPortalException dpe && dpe.ErrorInfo != null)
+          return dpe;
+      }
+      return null;
+    }
   }
 }

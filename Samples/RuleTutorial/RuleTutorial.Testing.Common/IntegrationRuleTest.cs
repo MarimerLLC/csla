@@ -7,6 +7,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 public class IntegrationRuleTest<T> : ObjectFactory where T : Csla.BusinessBase<T>
 {
+  public IntegrationRuleTest()
+    : this(RuleTutorial.Testing.Common.TestApplicationContext.Create()) { }
+
   public IntegrationRuleTest(ApplicationContext applicationContext)
     : base(applicationContext) { }
 
@@ -29,10 +32,11 @@ public class IntegrationRuleTest<T> : ObjectFactory where T : Csla.BusinessBase<
   [TestInitialize]
   public void Initialize()
   {
-    BusinessObject = Activator.CreateInstance<T>();
+    // created through DI so the object has an ApplicationContext
+    BusinessObject = ApplicationContext.CreateInstanceDI<T>();
   }
 
-  [ClassCleanup]
+  [TestCleanup]
   public void Cleanup()
   {
     BusinessObject = null;

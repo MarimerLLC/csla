@@ -18,7 +18,7 @@ namespace AsyncLookupRule
   /// <summary>
   /// The program.
   /// </summary>
-  class Program
+  public class Program
   {
     public static ApplicationContext ApplicationContext { get; set; }
 

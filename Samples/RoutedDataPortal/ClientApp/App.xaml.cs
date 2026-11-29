@@ -19,7 +19,9 @@ namespace ClientApp
       // configure to use the custom proxy
       services.AddScoped<Csla.Channels.Http.HttpProxyOptions>();
       CustomProxy.ServerUrl = "";
-      services.AddScoped(typeof(Csla.DataPortalClient.IDataPortalProxy), typeof(CustomProxy));
+      // transient: the proxy reads ServerUrl and the routing tag in its
+      // constructor, so each call needs a new instance to pick up changes
+      services.AddTransient(typeof(Csla.DataPortalClient.IDataPortalProxy), typeof(CustomProxy));
 
       services.AddCsla();
       var provider = services.BuildServiceProvider();

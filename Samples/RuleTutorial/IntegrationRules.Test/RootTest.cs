@@ -9,8 +9,11 @@ namespace IntegrationRules.Test
   [TestClass()]
   public class RootTest : IntegrationRuleTest<Root>
   {
-    public RootTest(ApplicationContext applicationContext)
-      : base(applicationContext) { }
+    public RootTest()
+    {
+      // the async rule's lookup command uses the app's static ApplicationContext
+      AsyncLookupRule.Program.ApplicationContext = ApplicationContext;
+    }
 
     [TestMethod()]
     public void TestSyncRule()

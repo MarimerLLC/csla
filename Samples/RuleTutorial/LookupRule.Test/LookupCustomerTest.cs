@@ -66,12 +66,11 @@ namespace LooukupRule.Test
     [TestClass()]
     public class TheExecuteMethod : BusinessRuleTest
     {
-      public TheExecuteMethod(ApplicationContext applicationContext)
-        : base(applicationContext) { }
-
       [TestInitialize]
       public void InitTests()
       {
+        // the rule's lookup command uses the app's static ApplicationContext
+        LookupRule.Program.ApplicationContext = ApplicationContext;
         var rule = new LookupCustomer(RootFake.CustomerIdProperty, RootFake.NameProperty);
         InitializeTest(rule, null);
       }
@@ -89,15 +88,14 @@ namespace LooukupRule.Test
     [TestClass()]
     public class TheExecuteMethodAlt : BusinessRuleTest
     {
-      public TheExecuteMethodAlt(ApplicationContext applicationContext)
-        : base(applicationContext) { }
-
       private RootFake _myBO;
 
       [TestInitialize]
       public void InitTests()
       {
-        _myBO = new RootFake();
+        // the rule's lookup command uses the app's static ApplicationContext
+        LookupRule.Program.ApplicationContext = ApplicationContext;
+        _myBO = CreateInstance<RootFake>();
         var rule = new LookupCustomer(RootFake.CustomerIdProperty, RootFake.NameProperty);
         InitializeTest(rule, _myBO);
       }

@@ -1,0 +1,74 @@
+@page "/"
+@inject RouteSelection Route
+@inject ApplicationContext ApplicationContext
+
+<PageTitle>Routed data portal</PageTitle>
+
+<h1>Routed data portal</h1>
+
+<p>
+  Calls the data portal at the URL below with the version routing tag.
+  The router (RoutedDataPortal) sends <code>v1</code> calls to AppServer1
+  and <code>v2</code> calls to AppServer2, and handles calls without a
+  version itself.
+</p>
+
+<div class="field">
+  <label for="url">URL</label>
+  <input id="url" @bind="Route.ServerUrl" />
+</div>
+<div class="field">
+  <label for="version">Version (v1 or v2)</label>
+  <input id="version" @bind="Route.Version" />
+</div>
+<div class="buttons">
+  <button id="call" @onclick="CallServer" disabled="@_busy">Call server</button>
+  <button id="clear" @onclick="() => _results.Clear()">Clear</button>
+</div>
+
+<table id="results">
+  <thead>
+    <tr><th>URL</th><th>Version</th><th>Result</th></tr>
+  </thead>
+  <tbody>
+    @foreach (var result in _results)
+    {
+      <tr class="@(result.Failed ? "failed" : null)">
+        <td>@result.Url</td>
+        <td>@result.Version</td>
+        <td><pre>@result.Text</pre></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+@code {
+  private readonly List<CallResult> _results = [];
+  private bool _busy;
+
+  private async Task CallServer()
+  {
+    _busy = true;
+    var url = Route.ServerUrl;
+    var version = Route.Version;
+    try
+    {
+      // DataPortal<T> gets its proxy when it's created, and CustomProxy
+      // reads the RouteSelection in its constructor, so get a new data
+      // portal for each call instead of injecting one into the page
+      var portal = ApplicationContext.GetRequiredService<IDataPortal<TestClass>>();
+      var obj = await portal.FetchAsync();
+      _results.Insert(0, new CallResult(url, version, $"Created from {obj.CreatedFrom}", false));
+    }
+    catch (Exception ex)
+    {
+      _results.Insert(0, new CallResult(url, version, $"EXCEPTION: {ex}", true));
+    }
+    finally
+    {
+      _busy = false;
+    }
+  }
+
+  private sealed record CallResult(string Url, string Version, string Text, bool Failed);
+}

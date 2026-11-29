@@ -20,7 +20,7 @@ namespace AppServer1.Controllers
     [HttpGet]
     public ActionResult<string> Get()
     {
-      return "AppServer2";
+      return "AppServer1";
     }
   }
 }

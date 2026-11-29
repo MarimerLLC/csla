@@ -221,6 +221,83 @@ namespace Csla.Blazor.Test
       Assert.IsInstanceOfType<TimeoutException>(vm.Exception);
     }
 
+    [TestMethod]
+    public async Task InvalidSave_ModelFixed_ViewModelErrorTextIsCleared()
+    {
+      var person = GetValidFakePerson();
+      person.LastName = string.Empty;
+      var vm = new ViewModel<FakePerson>(_testHost.ApplicationContext)
+      {
+        Model = person,
+      };
+      await vm.SaveAsync();
+      vm.ViewModelErrorText.Should().NotBeEmpty();
+
+      var errorTextChanged = 0;
+      vm.PropertyChanged += (_, e) =>
+      {
+        if (e.PropertyName == nameof(vm.ViewModelErrorText))
+          errorTextChanged++;
+      };
+      string errorTextInModelPropertyChanged = null;
+      vm.ModelPropertyChanged += (_, _) => errorTextInModelPropertyChanged ??= vm.ViewModelErrorText;
+
+      person.LastName = "Smith";
+
+      using (new AssertionScope())
+      {
+        vm.ViewModelErrorText.Should().BeEmpty();
+        vm.Exception.Should().BeNull();
+        errorTextChanged.Should().Be(1);
+        errorTextInModelPropertyChanged.Should().BeEmpty();
+      }
+    }
+
+    [TestMethod]
+    public async Task InvalidSave_OneOfTwoErrorsFixed_ViewModelErrorTextShowsTheRemainingError()
+    {
+      var person = GetValidFakePerson();
+      person.LastName = string.Empty;
+      person.HomeTelephone = string.Empty;
+      var vm = new ViewModel<FakePerson>(_testHost.ApplicationContext)
+      {
+        Model = person,
+      };
+      await vm.SaveAsync();
+      var bothErrors = vm.ViewModelErrorText;
+
+      person.LastName = "Smith";
+
+      using (new AssertionScope())
+      {
+        vm.ViewModelErrorText.Should().NotBeEmpty();
+        vm.ViewModelErrorText.Should().NotBe(bothErrors);
+        vm.ViewModelErrorText.Should().Be(((System.ComponentModel.IDataErrorInfo)person).Error);
+      }
+    }
+
+    [TestMethod]
+    public async Task FailedSave_ModelChanged_ExceptionErrorTextIsKept()
+    {
+      var person = GetValidFakePerson();
+      person.FirstName = FakePerson.FirstNameFailOnInsertValue;
+      var vm = new ViewModel<FakePerson>(_testHost.ApplicationContext)
+      {
+        Model = person,
+      };
+      await vm.SaveAsync();
+      var errorText = vm.ViewModelErrorText;
+      errorText.Should().NotBeEmpty();
+
+      vm.Model.LastName = "Jones";
+
+      using (new AssertionScope())
+      {
+        vm.ViewModelErrorText.Should().Be(errorText);
+        vm.Exception.Should().NotBeNull();
+      }
+    }
+
     #region Helper Methods
 
     FakePerson GetValidFakePerson()

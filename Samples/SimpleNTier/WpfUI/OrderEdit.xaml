@@ -8,8 +8,6 @@
              xmlns:cslaRules="clr-namespace:Csla.Rules;assembly=Csla"
              xmlns:my="clr-namespace:WpfUI"
              xmlns:bxf="http://schemas.lhotka.net/1.0.0/bxf"
-             xmlns:i="http://schemas.microsoft.com/expression/2010/interactivity" 
-             xmlns:ei="http://schemas.microsoft.com/expression/2010/interactions" 
              mc:Ignorable="d" 
              d:DesignHeight="410" d:DesignWidth="667" 
              Loaded="UserControl_Loaded">

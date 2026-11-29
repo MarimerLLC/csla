@@ -1,0 +1,67 @@
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  margin: 16px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.field label {
+  min-width: 140px;
+}
+
+.field input {
+  flex: 1;
+  max-width: 480px;
+  padding: 4px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#results {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+#results th,
+#results td {
+  border: 1px solid #ccc;
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+#results pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+#results tr.failed td {
+  color: #b00020;
+}
+
+#blazor-error-ui {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  padding: 8px 16px;
+  background: lightyellow;
+  box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+}
+
+#blazor-error-ui .dismiss {
+  cursor: pointer;
+  float: right;
+}

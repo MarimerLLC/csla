@@ -87,7 +87,9 @@ namespace Csla.AspNetCore.RazorPages
           else
           {
             var modelItem = ModelState.FirstOrDefault(r => r.Key == rule.Property || r.Key.EndsWith($".{rule.Property}"));
-            var key = modelItem.Key ?? string.Empty;
+            // form fields for the bound Item are named "Item.<Property>"; use
+            // that key so the error isn't reported as a model-level error
+            var key = modelItem.Key ?? $"{nameof(Item)}.{rule.Property}";
             ModelState.AddModelError(key, rule.Description);
           }
         }

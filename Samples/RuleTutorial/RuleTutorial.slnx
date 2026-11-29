@@ -37,6 +37,7 @@
     <Project Path="CustomAuthzRules.Test/4.1 CustomAuthzRules.Test.csproj" />
     <Project Path="IntegrationRules.Test/4.5 IntegrationRules.Test.csproj" />
     <Project Path="LookupRule.Test/4.2 LookupRule.Test.csproj" />
+    <Project Path="TransformationRules.Test/4.4 TransformationRules.Test.csproj" />
     <Project Path="RuleTutorial.Testing.Common/RuleTutorial.Testing.Common.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

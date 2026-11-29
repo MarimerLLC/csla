@@ -200,10 +200,16 @@ namespace Csla.Mvvm
     protected void UnhookChangedEvents(T? model)
     {
       if (model is INotifyPropertyChanged npc)
+      {
+        npc.PropertyChanged -= OnModelValidationPropertyChanged;
         npc.PropertyChanged -= OnModelPropertyChanged;
+      }
 
       if (model is INotifyChildChanged ncc)
+      {
+        ncc.ChildChanged -= OnModelValidationChildChanged;
         ncc.ChildChanged -= OnModelChildChanged;
+      }
 
       if (model is INotifyCollectionChanged cc)
         cc.CollectionChanged -= OnModelCollectionChanged;
@@ -215,11 +221,20 @@ namespace Csla.Mvvm
     /// <param name="model">Model object.</param>
     protected void HookChangedEvents(T? model)
     {
+      // the validation handlers are attached first, so ViewModelErrorText
+      // is current when the ModelPropertyChanged and ModelChildChanged
+      // handlers run; they're private so overrides can't skip them
       if (model is INotifyPropertyChanged npc)
+      {
+        npc.PropertyChanged += OnModelValidationPropertyChanged;
         npc.PropertyChanged += OnModelPropertyChanged;
+      }
 
       if (model is INotifyChildChanged ncc)
+      {
+        ncc.ChildChanged += OnModelValidationChildChanged;
         ncc.ChildChanged += OnModelChildChanged;
+      }
 
       if (model is INotifyCollectionChanged cc)
         cc.CollectionChanged += OnModelCollectionChanged;
@@ -757,7 +772,48 @@ namespace Csla.Mvvm
     /// or by the authorization rules used to calculate the status
     /// properties.
     /// </summary>
-    public string ViewModelErrorText { get; protected set; } = string.Empty;
+    /// <remarks>
+    /// When a save is refused because the Model is invalid, this is
+    /// the Model's validation error text, and it follows the Model as
+    /// it changes: it becomes empty once the Model is valid. Error
+    /// text from an exception doesn't change until the next refresh
+    /// or save.
+    /// </remarks>
+    public string ViewModelErrorText
+    {
+      get => _viewModelErrorText;
+      protected set
+      {
+        _viewModelErrorText = value;
+        // text set by a subclass isn't replaced as the Model changes
+        _errorTextFromValidation = false;
+      }
+    }
+    private string _viewModelErrorText = string.Empty;
+
+    // true while ViewModelErrorText holds the Model's validation text
+    // from a refused save, rather than text from an exception
+    private bool _errorTextFromValidation;
+
+    private void OnModelValidationPropertyChanged(object? sender, PropertyChangedEventArgs e) => RefreshValidationErrorText();
+
+    private void OnModelValidationChildChanged(object? sender, ChildChangedEventArgs e) => RefreshValidationErrorText();
+
+    private void RefreshValidationErrorText()
+    {
+      if (!_errorTextFromValidation)
+        return;
+
+      var isValid = Model is not ITrackStatus status || status.IsValid;
+      if (isValid)
+        _errorTextFromValidation = false;
+      var errorText = isValid ? string.Empty : ModelErrorText;
+      if (_viewModelErrorText != errorText)
+      {
+        _viewModelErrorText = errorText;
+        OnPropertyChanged(nameof(ViewModelErrorText));
+      }
+    }
 
     /// <summary>
     /// Gets the first validation error
@@ -782,10 +838,11 @@ namespace Csla.Mvvm
     /// </summary>
     public Exception? Exception { get; private set; }
 
-    private void SetError(Exception? exception, string errorText)
+    private void SetError(Exception? exception, string errorText, bool fromValidation = false)
     {
       Exception = exception;
       ViewModelErrorText = errorText;
+      _errorTextFromValidation = fromValidation;
       OnPropertyChanged(nameof(Exception));
       OnPropertyChanged(nameof(ViewModelErrorText));
     }
@@ -893,7 +950,7 @@ namespace Csla.Mvvm
           await WaitForIdleAsync(obj, ct);
           if (!obj.IsValid)
           {
-            SetError(null, ModelErrorText);
+            SetError(null, ModelErrorText, fromValidation: true);
             return Model;
           }
           else if (!obj.IsSavable)

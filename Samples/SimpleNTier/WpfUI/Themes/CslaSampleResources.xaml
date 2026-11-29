@@ -6,8 +6,7 @@
   xmlns:System="clr-namespace:System;assembly=mscorlib"
   xmlns:csla="clr-namespace:Csla.Xaml;assembly=Csla.Xaml"
   xmlns:cslaRules="clr-namespace:Csla.Rules;assembly=Csla"
-  xmlns:i="http://schemas.microsoft.com/expression/2010/interactivity" 
-  xmlns:ei="http://schemas.microsoft.com/expression/2010/interactions" 
+  xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
   mc:Ignorable="d">
 
   <Color x:Key="LightColor">#FFFFFFFF</Color>
@@ -251,109 +250,108 @@
       <Rectangle x:Name="BusyElement" Fill="#FF7A7A7A" HorizontalAlignment="Right" Width="12" Height="12" VerticalAlignment="Center" Margin="5,5,10,5" Opacity="0"/>
 
       <csla:PropertyInfo Property="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=Text}" x:Name="pi">
-        <i:Interaction.Triggers>
-          <ei:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
-            <ei:DataTrigger.Value>
+        <b:Interaction.Triggers>
+          <b:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
+            <b:DataTrigger.Value>
               <cslaRules:RuleSeverity>Error</cslaRules:RuleSeverity>
-            </ei:DataTrigger.Value>
-            <ei:ChangePropertyAction TargetName="validationPopupText" 
+            </b:DataTrigger.Value>
+            <b:ChangePropertyAction TargetName="validationPopupText" 
                                      PropertyName="Foreground" 
                                      Value="White" />
-            <ei:ChangePropertyAction TargetName="validationPopupBorder" 
+            <b:ChangePropertyAction TargetName="validationPopupBorder" 
                                      PropertyName="Background" 
                                      Value="{StaticResource ValidationBrush_Error}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement" 
                                      PropertyName="BorderBrush" 
                                      Value="{StaticResource ValidationBrush_Error}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
                                      PropertyName="Fill" 
                                      Value="{StaticResource ValidationBrush_Error}" />
-          </ei:DataTrigger>
+          </b:DataTrigger>
 
-          <ei:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
-            <ei:DataTrigger.Value>
+          <b:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
+            <b:DataTrigger.Value>
               <cslaRules:RuleSeverity>Warning</cslaRules:RuleSeverity>
-            </ei:DataTrigger.Value>
-            <ei:ChangePropertyAction TargetName="validationPopupText" 
+            </b:DataTrigger.Value>
+            <b:ChangePropertyAction TargetName="validationPopupText" 
                                      PropertyName="Foreground" 
                                      Value="Black" />
-            <ei:ChangePropertyAction TargetName="validationPopupBorder" 
+            <b:ChangePropertyAction TargetName="validationPopupBorder" 
                                      PropertyName="Background" 
                                      Value="{StaticResource ValidationBrush_Warning}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement" 
                                      PropertyName="BorderBrush" 
                                      Value="{StaticResource ValidationBrush_Warning}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
                                      PropertyName="Fill" 
                                      Value="{StaticResource ValidationBrush_Warning}" />
-          </ei:DataTrigger>
+          </b:DataTrigger>
 
-          <ei:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
-            <ei:DataTrigger.Value>
+          <b:DataTrigger Binding="{Binding Path=RuleSeverity, ElementName=pi}">
+            <b:DataTrigger.Value>
               <cslaRules:RuleSeverity>Information</cslaRules:RuleSeverity>
-            </ei:DataTrigger.Value>
-            <ei:ChangePropertyAction TargetName="validationPopupText" 
+            </b:DataTrigger.Value>
+            <b:ChangePropertyAction TargetName="validationPopupText" 
                                      PropertyName="Foreground" 
                                      Value="White" />
-            <ei:ChangePropertyAction TargetName="validationPopupBorder" 
+            <b:ChangePropertyAction TargetName="validationPopupBorder" 
                                      PropertyName="Background" 
                                      Value="{StaticResource ValidationBrush_Info}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement" 
                                      PropertyName="BorderBrush" 
                                      Value="{StaticResource ValidationBrush_Info}" />
-            <ei:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
+            <b:ChangePropertyAction TargetName="ValidationErrorElement_Path" 
                                      PropertyName="Fill" 
                                      Value="{StaticResource ValidationBrush_Info}" />
-          </ei:DataTrigger>
+          </b:DataTrigger>
 
-          <i:EventTrigger SourceObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" EventName="GotFocus">
-            <i:Interaction.Behaviors>
-              <ei:ConditionBehavior>
-                <ei:ConditionalExpression>
-                  <ei:ComparisonCondition LeftOperand="{Binding IsValid, ElementName=pi}" RightOperand="False"/>
-                </ei:ConditionalExpression>
-              </ei:ConditionBehavior>
-            </i:Interaction.Behaviors>
-            <ei:GoToStateAction StateName="CslaInvalidFocused"/>
-          </i:EventTrigger>
-          <i:EventTrigger SourceObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" EventName="LostFocus">
-            <i:Interaction.Behaviors>
-              <ei:ConditionBehavior>
-                <ei:ConditionalExpression>
-                  <ei:ComparisonCondition LeftOperand="{Binding IsValid, ElementName=pi}" RightOperand="False"/>
-                </ei:ConditionalExpression>
-              </ei:ConditionBehavior>
-            </i:Interaction.Behaviors>
-            <ei:GoToStateAction StateName="CslaInvalidUnfocused"/>
-          </i:EventTrigger>
-          <ei:DataTrigger Binding="{Binding IsValid, ElementName=pi}" Value="False">
-            <ei:GoToStateAction StateName="CslaInvalidUnfocused"/>
-          </ei:DataTrigger>
-          <ei:DataTrigger Binding="{Binding IsValid, ElementName=pi}" Value="True">
-            <ei:GoToStateAction StateName="CslaValid"/>
-          </ei:DataTrigger>
+          <b:EventTrigger SourceObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" EventName="GotFocus">
+            <b:Interaction.Behaviors>
+              <b:ConditionBehavior>
+                <b:ConditionalExpression>
+                  <b:ComparisonCondition LeftOperand="{Binding IsValid, ElementName=pi}" RightOperand="False"/>
+                </b:ConditionalExpression>
+              </b:ConditionBehavior>
+            </b:Interaction.Behaviors>
+            <b:GoToStateAction StateName="CslaInvalidFocused"/>
+          </b:EventTrigger>
+          <b:EventTrigger SourceObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" EventName="LostFocus">
+            <b:Interaction.Behaviors>
+              <b:ConditionBehavior>
+                <b:ConditionalExpression>
+                  <b:ComparisonCondition LeftOperand="{Binding IsValid, ElementName=pi}" RightOperand="False"/>
+                </b:ConditionalExpression>
+              </b:ConditionBehavior>
+            </b:Interaction.Behaviors>
+            <b:GoToStateAction StateName="CslaInvalidUnfocused"/>
+          </b:EventTrigger>
+          <b:DataTrigger Binding="{Binding IsValid, ElementName=pi}" Value="False">
+            <b:GoToStateAction StateName="CslaInvalidUnfocused"/>
+          </b:DataTrigger>
+          <b:DataTrigger Binding="{Binding IsValid, ElementName=pi}" Value="True">
+            <b:GoToStateAction StateName="CslaValid"/>
+          </b:DataTrigger>
 
-          <ei:DataTrigger Binding="{Binding IsBusy, ElementName=pi}" Value="True">
-            <ei:GoToStateAction StateName="Busy"/>
-          </ei:DataTrigger>
-          <ei:DataTrigger Binding="{Binding IsBusy, ElementName=pi}" Value="False">
-            <ei:GoToStateAction StateName="Idle"/>
-          </ei:DataTrigger>
-
-          <ei:DataTrigger Binding="{Binding CanRead, ElementName=pi}" Value="False">
-            <ei:ChangePropertyAction TargetObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" 
-                                       PropertyName="Visibility" Value="Collapsed" />
-          </ei:DataTrigger>
-          <ei:DataTrigger Binding="{Binding CanWrite, ElementName=pi}" Value="False">
-            <ei:ChangePropertyAction TargetObject="{Binding RelativeSource={RelativeSource TemplatedParent}}" 
-                                       PropertyName="IsReadOnly" Value="True" />
-          </ei:DataTrigger>
-        </i:Interaction.Triggers>
+          <b:DataTrigger Binding="{Binding IsBusy, ElementName=pi}" Value="True">
+            <b:GoToStateAction StateName="Busy"/>
+          </b:DataTrigger>
+          <b:DataTrigger Binding="{Binding IsBusy, ElementName=pi}" Value="False">
+            <b:GoToStateAction StateName="Idle"/>
+          </b:DataTrigger>
+        </b:Interaction.Triggers>
       </csla:PropertyInfo>
 
     </Grid>
 
     <ControlTemplate.Triggers>
+      <!-- Template triggers (not ChangePropertyAction) so the values revert:
+           CanRead and CanWrite are both false until pi's source is set. -->
+      <DataTrigger Binding="{Binding CanRead, ElementName=pi}" Value="False">
+        <Setter Property="Visibility" Value="Collapsed" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding CanWrite, ElementName=pi}" Value="False">
+        <Setter Property="IsReadOnly" Value="True" />
+      </DataTrigger>
       <DataTrigger Binding="{Binding ElementName=validationPopup, Path=IsOpen}" Value="True">
         <DataTrigger.EnterActions>
           <BeginStoryboard>

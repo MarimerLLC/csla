@@ -25,11 +25,13 @@ namespace RuleTutorial.Testing.Common
   /// </summary>
   public class BusinessRuleTest : Csla.Server.ObjectFactory
   {
+    public BusinessRuleTest()
+      : this(TestApplicationContext.Create()) { }
+
     public BusinessRuleTest(ApplicationContext applicationContext)
       : base(applicationContext) { }
 
     protected RuleContext RuleContext { get; private set; }
-    private EventWaitHandle _ruleContextCompleteWaitHandle;
     protected IBusinessRuleAsync AsyncRule { get; private set; }
     protected IBusinessRule Rule { get; private set; }
     protected ObjectAccessor Accessor;
@@ -41,16 +43,12 @@ namespace RuleTutorial.Testing.Common
     /// <param name="target">The target BO.</param>
     public void InitializeTest(IBusinessRuleAsync rule, object target)
     {
-      var services = new ServiceCollection();
-      services.AddCsla();
-      var provider = services.BuildServiceProvider();
-      var applicationContext = provider.GetRequiredService<ApplicationContext>();
+      var applicationContext = ApplicationContext;
       Accessor = new ObjectAccessor(applicationContext);
 
-      _ruleContextCompleteWaitHandle = new EventWaitHandle(false, EventResetMode.AutoReset);
       AsyncRule = rule;
       RuleContext = new RuleContext(applicationContext, 
-        c => _ruleContextCompleteWaitHandle.Set(), rule, target, new Dictionary<IPropertyInfo, object>());
+        c => { }, rule, target, new Dictionary<IPropertyInfo, object>());
     }
 
     /// <summary>
@@ -60,16 +58,12 @@ namespace RuleTutorial.Testing.Common
     /// <param name="target">The target BO.</param>
     public void InitializeTest(IBusinessRule rule, object target)
     {
-      var services = new ServiceCollection();
-      services.AddCsla();
-      var provider = services.BuildServiceProvider();
-      var applicationContext = provider.GetRequiredService<ApplicationContext>();
+      var applicationContext = ApplicationContext;
       Accessor = new ObjectAccessor(applicationContext);
 
-      _ruleContextCompleteWaitHandle = new EventWaitHandle(false, EventResetMode.AutoReset);
       Rule = rule;
       RuleContext = new RuleContext(applicationContext,
-        c => _ruleContextCompleteWaitHandle.Set(), rule, target, new Dictionary<IPropertyInfo, object>());
+        c => { }, rule, target, new Dictionary<IPropertyInfo, object>());
     }
 
     /// <summary>
@@ -100,23 +94,20 @@ namespace RuleTutorial.Testing.Common
     {
       if (RuleContext == null) throw new Exception("RuleContext is not set. Call InitializeTest before running ExecuteRule.");
 
-      if (Rule.InputProperties != null)
+      // RuleContext.Rule: Rule is null when the test was initialized with an async rule
+      if (RuleContext.Rule.InputProperties != null)
       {
         RuleContext.InputPropertyValues.Clear();
-        foreach (var item in Rule.InputProperties)
+        foreach (var item in RuleContext.Rule.InputProperties)
           RuleContext.InputPropertyValues.Add(item, Accessor.ReadProperty(RuleContext.Target,  item));
       }
 
-      var t = ExecuteRule(RuleContext.Rule, RuleContext);
-      if (RuleContext.Rule.IsAsync)
-      {
-        if (!_ruleContextCompleteWaitHandle.WaitOne(30000)) throw new Exception("Async BusinessRule timeout.");
-      }
+      WaitForRule(ExecuteRule(RuleContext.Rule, RuleContext));
     }
 
     /// <summary>
     /// Executes the rule with supplied input properties.
-    /// Will wait for up to 3 seconds for Async rule to complete so test will look as if syncronous. 
+    /// Will wait for up to 30 seconds for Async rule to complete so test will look as if syncronous. 
     /// </summary>
     /// <param name="inputPropertyValues">The input property values.</param>
     public void ExecuteRule(Dictionary<IPropertyInfo, object> inputPropertyValues)
@@ -128,11 +119,22 @@ namespace RuleTutorial.Testing.Common
         RuleContext.InputPropertyValues.Add(inputPropertyValue.Key, inputPropertyValue.Value);
       }
 
-      var t = ExecuteRule(RuleContext.Rule, RuleContext);
-      if (RuleContext.Rule.IsAsync)
-      {
-        if (!_ruleContextCompleteWaitHandle.WaitOne(30000)) throw new Exception("Async BusinessRule timeout.");
-      }
+      WaitForRule(ExecuteRule(RuleContext.Rule, RuleContext));
+    }
+
+    /// <summary>
+    /// Creates a business object through dependency injection, so it
+    /// has the ApplicationContext that CSLA 6 and later require.
+    /// </summary>
+    protected T CreateInstance<T>() => ApplicationContext.CreateInstanceDI<T>();
+
+    // the RuleContext completion callback is only invoked by the rules
+    // engine, so wait for the rule's task (and rethrow its exception)
+    private static void WaitForRule(Task task)
+    {
+      if (!task.Wait(TimeSpan.FromSeconds(30)))
+        throw new Exception("Async BusinessRule timeout.");
+      task.GetAwaiter().GetResult();
     }
 
     private async Task ExecuteRule(IBusinessRuleBase rule, RuleContext context)

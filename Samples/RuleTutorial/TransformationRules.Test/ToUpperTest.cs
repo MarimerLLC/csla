@@ -1,92 +1,88 @@
 ﻿using System.Collections.Generic;
-using Csla;
 using Csla.Core;
 using Csla.Rules;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
 using RuleTutorial.Testing.Common;
 using TransformationRules.Rules;
-using Xunit;
-using Assert = Microsoft.VisualStudio.TestTools.UnitTesting.Assert;
 
 namespace TransformationRules.Test
 {
-
-  
   public class ToUpperTest
   {
-
-     public class TheCtor
+    [TestClass]
+    public class TheCtor
     {
       private IBusinessRule Rule;
 
-      public TheCtor()
+      [TestInitialize]
+      public void InitTests()
       {
         Rule = new ToUpper(RootFake.NameProperty);
       }
 
-      [Fact]
+      [TestMethod]
       public void ToUpper_IsSync()
       {
         Assert.IsFalse(Rule.IsAsync);
       }
 
-      [Fact]
+      [TestMethod]
       public void ToUpper_HasPrimaryProperty()
       {
         Assert.IsNotNull(Rule.PrimaryProperty);
         Assert.AreEqual(RootFake.NameProperty, Rule.PrimaryProperty);
       }
 
-
-      [Fact]
+      [TestMethod]
       public void ToUpper_HasInputProperties()
       {
         Assert.IsTrue(Rule.InputProperties.Contains(RootFake.NameProperty));
       }
 
-      [Fact]
+      [TestMethod]
       public void ToUpper_HasAffectedProperties()
       {
         Assert.IsTrue(Rule.AffectedProperties.Contains(RootFake.NameProperty));
       }
     }
-  
 
+    [TestClass]
     public class TheExecuteMethod : BusinessRuleTest
     {
-      public TheExecuteMethod(ApplicationContext applicationContext)
-        : base(applicationContext)
+      [TestInitialize]
+      public void InitTests()
       {
         var rule = new ToUpper(RootFake.NameProperty);
         InitializeTest(rule, null);
       }
-      
-      [Fact]
+
+      [TestMethod]
       public void ToUpper_MustSetOutputPropertyToUpper()
       {
         var expected = "CSLA ROCKS";
-        ExecuteRule(new Dictionary<IPropertyInfo, object>() {{RootFake.NameProperty, "csla rocks"}});
-        Assert.IsTrue(GetOutputPropertyValue(RootFake.NameProperty) == expected);
+        ExecuteRule(new Dictionary<IPropertyInfo, object>() { { RootFake.NameProperty, "csla rocks" } });
+        Assert.AreEqual(expected, GetOutputPropertyValue(RootFake.NameProperty));
       }
     }
 
+    [TestClass]
     public class TheExecuteMethodAlt : BusinessRuleTest
     {
-      public TheExecuteMethodAlt(ApplicationContext applicationContext)
-        : base(applicationContext)
+      [TestInitialize]
+      public void InitTests()
       {
         var rule = new ToUpper(RootFake.NameProperty);
-        var root = new RootFake();
+        var root = CreateInstance<RootFake>();
         root.Name = "csla rocks";
         InitializeTest(rule, root);
       }
 
-
-      [Fact]
+      [TestMethod]
       public void ToUpper_MustSetOutputPropertyToUpper()
       {
         var expected = "CSLA ROCKS";
         ExecuteRule();
-        Assert.IsTrue(GetOutputPropertyValue(RootFake.NameProperty) == expected);
+        Assert.AreEqual(expected, GetOutputPropertyValue(RootFake.NameProperty));
       }
     }
   }

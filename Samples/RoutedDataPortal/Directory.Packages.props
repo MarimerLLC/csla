@@ -6,5 +6,6 @@
   <ItemGroup>
     <PackageVersion Include="Csla" Version="$(CslaVersion)" />
     <PackageVersion Include="Csla.AspNetCore" Version="$(CslaVersion)" />
+    <PackageVersion Include="Csla.Blazor" Version="$(CslaVersion)" />
   </ItemGroup>
 </Project>

@@ -21,6 +21,7 @@ namespace WpfUI
         var services = new ServiceCollection();
         services.AddTransient<HttpClient>();
         services.AddCsla(o => o
+          .AddXaml()
           .DataPortal(dp => dp.AddClientSideDataPortal(co => co
             .UseHttpProxy(hp => hp
               .DataPortalUrl = "https://localhost:5001/api/dataportal"))));

@@ -6,10 +6,6 @@ The `/Samples` directory contains numerous other samples, many of which are much
 
 ## How to run the Blazor UI
 
-In order to run/debug the sample you need to launch not just the Blazor client, but also the app server project.
+Set `ProjectTracker.Blazor` as the startup project and run it. It hosts the Blazor UI and its own data portal endpoint (`/api/dataportal`), which the WebAssembly client (`ProjectTracker.Blazor.Client`) calls, so no other project needs to be running.
 
-Right-click on the solution, select 'Set Startup Projects'
-When dialog appears select the radio button  'Multiple startup Projects'.
-
-Set Action for the project 'ProjectTracker.AppServerCore' to 'Start'.
-Also set Action for the project 'ProjectTracker.Ui.Blazor' to 'Start'.
+`ProjectTracker.AppServer` is a standalone data portal host for other kinds of client. The Blazor UI doesn't use it.

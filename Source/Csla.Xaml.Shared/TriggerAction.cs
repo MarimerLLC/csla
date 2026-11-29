@@ -51,7 +51,7 @@ namespace Csla.Xaml
       if (MethodName is null)
         throw new InvalidOperationException($"{nameof(MethodName)} == null");
 
-      var targetMethod = target.GetType().GetMethod(MethodName);
+      var targetMethod = TriggerMethodResolver.FindMethod(target.GetType(), MethodName, GetType());
       if (targetMethod == null)
       {
 #if NETFX_CORE
@@ -62,22 +62,32 @@ namespace Csla.Xaml
       }
 
       var pCount = targetMethod.GetParameters().Length;
-      if (pCount == 0)
+      object? result;
+      try
       {
-        targetMethod.Invoke(target, null);
-      }
-      else if (pCount == 2)
-      {
-        object? parameterValue;
-        if (RebindParameterDynamically)
-          parameterValue = GetMethodParameter();
-        else
-          parameterValue = MethodParameter;
+        if (pCount == 0)
+        {
+          result = targetMethod.Invoke(target, null);
+        }
+        else if (pCount == 2)
+        {
+          object? parameterValue;
+          if (RebindParameterDynamically)
+            parameterValue = GetMethodParameter();
+          else
+            parameterValue = MethodParameter;
 
-        targetMethod.Invoke(target, [this, new ExecuteEventArgs(parameterValue, e, TargetControl)]);
+          result = targetMethod.Invoke(target, [this, new ExecuteEventArgs(parameterValue, e, TargetControl)]);
+        }
+        else
+          throw new NotSupportedException(Properties.Resources.ExecuteBadParams);
       }
-      else
-        throw new NotSupportedException(Properties.Resources.ExecuteBadParams);
+      catch (System.Reflection.TargetInvocationException ex) when (ex.InnerException != null)
+      {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+        throw;
+      }
+      TriggerMethodResolver.ObserveResult(result);
     }
 
     private void HookEvent(FrameworkElement? oldTarget, string oldEvent, FrameworkElement? newTarget, string newEvent)

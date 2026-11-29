@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------------------------------
+//-----------------------------------------------------------------------
 // <copyright file="ProxyListener.cs" company="Marimer LLC">
 //     Copyright (c) Marimer LLC. All rights reserved.
 //     Website: https://cslanet.com
@@ -6,8 +6,7 @@
 // <summary>Handles replies from data portal server</summary>
 //-----------------------------------------------------------------------
 
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
+using System.Collections.Concurrent;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
@@ -16,118 +15,135 @@ namespace Csla.Channels.RabbitMq
   /// <summary>
   /// Handles replies from data portal server.
   /// </summary>
-  internal class ProxyListener : IDisposable
+  /// <remarks>
+  /// One listener is shared by every proxy that uses the same broker, reply queue
+  /// and reply queue type. Each data portal call acquires the listener before it
+  /// sends its request and releases it when it is done; the connection is opened
+  /// by the first caller and closed when the last caller releases it.
+  /// </remarks>
+  internal class ProxyListener
   {
-    /// <summary>
-    /// Gets or sets the connection to the RabbitMQ service.
-    /// </summary>
-    protected IConnection? Connection { get; set; }
-
-    /// <summary>
-    /// Gets or sets the channel (model) for RabbitMQ.
-    /// </summary>
-    protected IChannel? Channel { get; set; }
-
-    /// <summary>
-    /// Gets or sets the queue for inbound messages
-    /// and replies.
-    /// </summary>
-    public QueueDeclareOk? ReplyQueue { get; set; }
+    private static readonly ConcurrentDictionary<string, ProxyListener> _listeners = new();
 
     private readonly Uri _queueUri;
+    private readonly RabbitMqQueueType _replyQueueType;
 
-    private static ProxyListener? _instance;
+    private readonly SemaphoreSlim _acquireLock = new(1, 1);
+    private int _users;
 
-    private ProxyListener(Uri queueUri)
+    private IConnection? _connection;
+    private IChannel? _channel;
+    private string? _replyQueueName;
+
+    private ProxyListener(Uri queueUri, RabbitMqQueueType replyQueueType)
     {
       _queueUri = queueUri;
+      _replyQueueType = replyQueueType;
     }
 
     /// <summary>
-    /// Gets an already existing listener or creates a new listener for the given URI.
+    /// Gets the listener for the given URI and reply queue type, creating it if needed.
     /// </summary>
-    /// <param name="queueUri">The uri to listen for.</param>
-    /// <returns>A new listener</returns>
+    /// <param name="queueUri">The data portal URI.</param>
+    /// <param name="replyQueueType">Type of the named reply queue, used when the URI has a <c>reply=</c> query.</param>
     /// <exception cref="ArgumentNullException"><paramref name="queueUri"/> is <see langword="null"/>.</exception>
-    public static ProxyListener GetListener(Uri queueUri)
+    public static ProxyListener GetListener(Uri queueUri, RabbitMqQueueType replyQueueType)
     {
       if (queueUri is null)
         throw new ArgumentNullException(nameof(queueUri));
 
-      if (_instance == null)
-      {
-        lock (typeof(ProxyListener))
-        {
-          _instance ??= new ProxyListener(queueUri);
-        }
-      }
-      return _instance;
+      return _listeners.GetOrAdd(GetListenerKey(queueUri, replyQueueType), _ => new ProxyListener(queueUri, replyQueueType));
     }
 
-    private bool IsNamedReplyQueue { get; set; }
+    /// <summary>
+    /// Gets the key that identifies a listener: the broker (scheme, user, host and port),
+    /// the query (which names the reply queue) and the reply queue type.
+    /// The data portal queue in the path doesn't affect where replies arrive.
+    /// </summary>
+    internal static string GetListenerKey(Uri queueUri, RabbitMqQueueType replyQueueType) =>
+      $"{queueUri.GetComponents(UriComponents.SchemeAndServer | UriComponents.UserInfo, UriFormat.UriEscaped)}{queueUri.Query}|{replyQueueType}";
 
     /// <summary>
-    /// Method responsible for creating the Connection,
-    /// Channel, ReplyQueue, and DataPortalQueueName values
-    /// used for bi-directional communication.
+    /// Starts listening if this is the first caller, and registers the caller.
+    /// Every successful call must be matched by a call to <see cref="ReleaseAsync"/>.
     /// </summary>
-    [MemberNotNull(nameof(Connection), nameof(Channel), nameof(ReplyQueue))]
-    private async Task InitializeRabbitMQ()
+    /// <returns>The name of the reply queue.</returns>
+    public async Task<string> AcquireAsync()
     {
-      var factory = new ConnectionFactory { HostName = _queueUri.Host };
-      if (_queueUri.Port < 0)
-        factory.Port = _queueUri.Port;
-      var userInfo = _queueUri.UserInfo.Split(':');
-      if (userInfo.Length > 0 && !string.IsNullOrWhiteSpace(userInfo[0]))
-        factory.UserName = userInfo[0];
-      if (userInfo.Length > 1)
-        factory.Password = userInfo[1];
-#pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
-      Connection = await factory.CreateConnectionAsync();
-      Channel = await Connection.CreateChannelAsync();
-#pragma warning restore CS8774
+      await _acquireLock.WaitAsync().ConfigureAwait(false);
+      try
+      {
+        if (_replyQueueName is null)
+        {
+          try
+          {
+            await StartListeningAsync().ConfigureAwait(false);
+          }
+          catch
+          {
+            CloseConnection();
+            throw;
+          }
+        }
+        _users++;
+        return _replyQueueName!;
+      }
+      finally
+      {
+        _acquireLock.Release();
+      }
+    }
+
+    /// <summary>
+    /// Unregisters a caller, and stops listening when it was the last one.
+    /// </summary>
+    public async Task ReleaseAsync()
+    {
+      await _acquireLock.WaitAsync().ConfigureAwait(false);
+      try
+      {
+        if (_users > 0)
+          _users--;
+        if (_users == 0)
+          CloseConnection();
+      }
+      finally
+      {
+        _acquireLock.Release();
+      }
+    }
+
+    private async Task StartListeningAsync()
+    {
+      var factory = RabbitMqHelpers.CreateConnectionFactory(_queueUri);
+      var connection = await factory.CreateConnectionAsync().ConfigureAwait(false);
+      _connection = connection;
+      var channel = await connection.CreateChannelAsync().ConfigureAwait(false);
+      _channel = channel;
+
       string[] query;
       if (string.IsNullOrWhiteSpace(_queueUri.Query))
         query = [];
       else
         query = _queueUri.Query[1..].Split('&');
+
+      bool isNamedReplyQueue;
+      QueueDeclareOk replyQueue;
       if (query.Length == 0 || !query[0].StartsWith("reply="))
       {
-        IsNamedReplyQueue = false;
-#pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
-        ReplyQueue = await Channel.QueueDeclareAsync();
-#pragma warning restore CS8774
+        isNamedReplyQueue = false;
+        // server-named, exclusive, auto-delete queue
+        replyQueue = await channel.QueueDeclareAsync().ConfigureAwait(false);
       }
       else
       {
-        IsNamedReplyQueue = true;
+        isNamedReplyQueue = true;
         var split = query[0].Split('=');
-#pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
-        ReplyQueue = await Channel.QueueDeclareAsync(queue: split[1], durable: false, exclusive: false, autoDelete: false, arguments: null);
-#pragma warning restore CS8774
+        replyQueue = await RabbitMqHelpers.DeclareQueueAsync(channel, split[1], _replyQueueType).ConfigureAwait(false);
       }
-    }
+      var replyQueueName = replyQueue.QueueName;
 
-    private volatile bool IsListening;
-#if NET9_0_OR_GREATER
-    private readonly Lock ListeningLock = new();
-#else
-    private readonly object ListeningLock = new();
-#endif
-
-    public async Task StartListening()
-    {
-      if (IsListening) return;
-      lock (ListeningLock)
-      {
-        if (IsListening) return;
-        IsListening = true;
-      }
-
-      await InitializeRabbitMQ();
-      Debug.Assert(Channel != null);
-
-      var consumer = new AsyncEventingBasicConsumer(Channel);
+      var consumer = new AsyncEventingBasicConsumer(channel);
       consumer.ReceivedAsync += async (_, ea) =>
       {
         if (ea.BasicProperties.CorrelationId is null)
@@ -145,23 +161,27 @@ namespace Csla.Channels.RabbitMq
           // reply doesn't match any WIP item on this machine, but
           // if we're using a named reply queue there could be other
           // listeners; if so requeue the message up to 9 times
-          if (IsNamedReplyQueue && ea.BasicProperties.Priority < 9)
+          if (isNamedReplyQueue && ea.BasicProperties.Priority < 9)
           {
             var updatedBasicProperties = new BasicProperties(ea.BasicProperties);
             ++updatedBasicProperties.Priority;
 
-            await Channel.BasicPublishAsync(exchange: "", routingKey: ReplyQueue!.QueueName, mandatory: true, basicProperties: updatedBasicProperties, body: ea.Body.ToArray());
+            await channel.BasicPublishAsync(exchange: "", routingKey: replyQueueName, mandatory: true, basicProperties: updatedBasicProperties, body: ea.Body.ToArray());
           }
         }
       };
-      await Channel.BasicConsumeAsync(queue: ReplyQueue!.QueueName, autoAck: true, consumer: consumer);
+      await channel.BasicConsumeAsync(queue: replyQueueName, autoAck: true, consumer: consumer).ConfigureAwait(false);
+      _replyQueueName = replyQueueName;
     }
 
-    public void Dispose()
+    // Called only while holding _acquireLock
+    private void CloseConnection()
     {
-      Channel?.Dispose();
-      Connection?.Dispose();
-      IsListening = false;
+      _replyQueueName = null;
+      _channel?.Dispose();
+      _connection?.Dispose();
+      _channel = null;
+      _connection = null;
     }
   }
 }

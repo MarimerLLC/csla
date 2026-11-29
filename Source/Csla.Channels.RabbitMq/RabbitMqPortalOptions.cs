@@ -59,4 +59,14 @@ public class RabbitMqPortalOptions
       _dataPortalUri = value;
     }
   }
+
+  /// <summary>
+  /// Gets or sets the type of the data portal queue the server declares
+  /// (default is <see cref="RabbitMqQueueType.Durable"/>).
+  /// </summary>
+  /// <remarks>
+  /// Every server listening on the same queue must use the same queue type,
+  /// and it must match the queue if it already exists on the broker.
+  /// </remarks>
+  public RabbitMqQueueType QueueType { get; set; } = RabbitMqQueueType.Durable;
 }

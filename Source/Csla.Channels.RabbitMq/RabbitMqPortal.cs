@@ -29,11 +29,15 @@ namespace Csla.Channels.RabbitMq
     {
       _dataPortalServer = dataPortal ?? throw new ArgumentNullException(nameof(dataPortal));
       _applicationContext = applicationContext ?? throw new ArgumentNullException(nameof(applicationContext));
+      if (rabbitMqPortalOptions is null)
+        throw new ArgumentNullException(nameof(rabbitMqPortalOptions));
       DataPortalUri = rabbitMqPortalOptions.DataPortalUri;
+      _queueType = rabbitMqPortalOptions.QueueType;
     }
 
     private readonly IDataPortalServer _dataPortalServer;
     private readonly ApplicationContext _applicationContext;
+    private readonly RabbitMqQueueType _queueType;
 
     private IConnection? Connection;
     private IChannel? Channel;
@@ -50,14 +54,7 @@ namespace Csla.Channels.RabbitMq
           throw new InvalidOperationException($"{nameof(DataPortalUri)} == null");
         DataPortalQueueName = DataPortalUri.AbsolutePath[1..];
 
-        var factory = new ConnectionFactory { HostName = DataPortalUri.Host };
-        if (DataPortalUri.Port < 0)
-          factory.Port = DataPortalUri.Port;
-        var userInfo = DataPortalUri.UserInfo.Split(':');
-        if (userInfo.Length > 0 && !string.IsNullOrWhiteSpace(userInfo[0]))
-          factory.UserName = userInfo[0];
-        if (userInfo.Length > 1)
-          factory.Password = userInfo[1];
+        var factory = RabbitMqHelpers.CreateConnectionFactory(DataPortalUri);
 #pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
         Connection = await factory.CreateConnectionAsync();
         Channel = await Connection.CreateChannelAsync();
@@ -71,7 +68,7 @@ namespace Csla.Channels.RabbitMq
     public async Task StartListening()
     {
       await InitializeRabbitMQ();
-      await Channel!.QueueDeclareAsync(queue: DataPortalQueueName!, durable: false, exclusive: false, autoDelete: false);
+      await RabbitMqHelpers.DeclareQueueAsync(Channel!, DataPortalQueueName!, _queueType);
 
       var consumer = new AsyncEventingBasicConsumer(Channel);
       consumer.ReceivedAsync += async (_, ea) => await InvokePortal(ea, ea.Body.ToArray());

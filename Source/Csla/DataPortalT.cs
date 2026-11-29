@@ -285,7 +285,7 @@ namespace Csla
       {
         Server.DataPortalMethodInfo? method = null;
         var factoryLoader = _applicationContext.CurrentServiceProvider.GetService(typeof(Server.IObjectFactoryLoader)) as Server.IObjectFactoryLoader;
-        var factoryType = factoryLoader?.GetFactoryType(factoryInfo.FactoryTypeName);
+        var factoryType = TryGetClientFactoryType(factoryLoader, factoryInfo.FactoryTypeName);
 
         if (obj is ICommandObject)
         {
@@ -440,6 +440,29 @@ namespace Csla
       }
 
       return (T)result.ReturnObject!;
+    }
+
+    /// <summary>
+    /// Resolves the factory type on the client without throwing. The client only
+    /// needs the type to read RunLocal from the factory method; in an n-tier
+    /// deployment the factory assembly usually exists only on the server, so an
+    /// unresolvable type means "call the configured proxy". The server resolves
+    /// the type again and reports a missing factory there. Only type-load
+    /// failures are ignored; any other loader exception still surfaces.
+    /// </summary>
+    [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
+    private static Type? TryGetClientFactoryType(Server.IObjectFactoryLoader? factoryLoader, string factoryTypeName)
+    {
+      if (factoryLoader is null)
+        return null;
+      try
+      {
+        return factoryLoader.GetFactoryType(factoryTypeName);
+      }
+      catch (Exception ex) when (ex is InvalidOperationException or TypeLoadException or FileNotFoundException or FileLoadException or BadImageFormatException)
+      {
+        return null;
+      }
     }
 
     [DoesNotReturn]

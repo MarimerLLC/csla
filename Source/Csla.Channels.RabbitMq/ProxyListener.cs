@@ -35,21 +35,24 @@ namespace Csla.Channels.RabbitMq
     public QueueDeclareOk? ReplyQueue { get; set; }
 
     private readonly Uri _queueUri;
+    private readonly RabbitMqQueueType _replyQueueType;
 
     private static ProxyListener? _instance;
 
-    private ProxyListener(Uri queueUri)
+    private ProxyListener(Uri queueUri, RabbitMqQueueType replyQueueType)
     {
       _queueUri = queueUri;
+      _replyQueueType = replyQueueType;
     }
 
     /// <summary>
     /// Gets an already existing listener or creates a new listener for the given URI.
     /// </summary>
     /// <param name="queueUri">The uri to listen for.</param>
+    /// <param name="replyQueueType">Type of the named reply queue, used when the URI has a <c>reply=</c> query.</param>
     /// <returns>A new listener</returns>
     /// <exception cref="ArgumentNullException"><paramref name="queueUri"/> is <see langword="null"/>.</exception>
-    public static ProxyListener GetListener(Uri queueUri)
+    public static ProxyListener GetListener(Uri queueUri, RabbitMqQueueType replyQueueType)
     {
       if (queueUri is null)
         throw new ArgumentNullException(nameof(queueUri));
@@ -58,7 +61,7 @@ namespace Csla.Channels.RabbitMq
       {
         lock (typeof(ProxyListener))
         {
-          _instance ??= new ProxyListener(queueUri);
+          _instance ??= new ProxyListener(queueUri, replyQueueType);
         }
       }
       return _instance;
@@ -74,14 +77,7 @@ namespace Csla.Channels.RabbitMq
     [MemberNotNull(nameof(Connection), nameof(Channel), nameof(ReplyQueue))]
     private async Task InitializeRabbitMQ()
     {
-      var factory = new ConnectionFactory { HostName = _queueUri.Host };
-      if (_queueUri.Port < 0)
-        factory.Port = _queueUri.Port;
-      var userInfo = _queueUri.UserInfo.Split(':');
-      if (userInfo.Length > 0 && !string.IsNullOrWhiteSpace(userInfo[0]))
-        factory.UserName = userInfo[0];
-      if (userInfo.Length > 1)
-        factory.Password = userInfo[1];
+      var factory = RabbitMqHelpers.CreateConnectionFactory(_queueUri);
 #pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
       Connection = await factory.CreateConnectionAsync();
       Channel = await Connection.CreateChannelAsync();
@@ -103,7 +99,7 @@ namespace Csla.Channels.RabbitMq
         IsNamedReplyQueue = true;
         var split = query[0].Split('=');
 #pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
-        ReplyQueue = await Channel.QueueDeclareAsync(queue: split[1], durable: false, exclusive: false, autoDelete: false, arguments: null);
+        ReplyQueue = await RabbitMqHelpers.DeclareQueueAsync(Channel, split[1], _replyQueueType);
 #pragma warning restore CS8774
       }
     }

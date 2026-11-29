@@ -16,8 +16,9 @@ var factory = serviceProvider.GetRequiredService<IRabbitMqPortalFactory>();
 var rabbitMqService = factory.CreateRabbitMqPortal();
 using (rabbitMqService)
 {
-  // Start listening in the background; intentionally not awaited
-  _ = rabbitMqService.StartListening();
+  // Declares the queue and starts the consumer; awaited so startup failures are reported.
+  // Inbound messages are processed in the background until the portal is disposed.
+  await rabbitMqService.StartListening();
   Console.WriteLine("Press any key to exit");
   Console.ReadKey();
 }

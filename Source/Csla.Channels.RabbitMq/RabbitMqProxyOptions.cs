@@ -23,5 +23,16 @@ namespace Csla.Channels.RabbitMq
     /// operations (default is 30 seconds).
     /// </summary>
     public TimeSpan Timeout { get; set; } = new(0, 0, 30);
+
+    /// <summary>
+    /// Gets or sets the type of the named reply queue
+    /// (default is <see cref="RabbitMqQueueType.Durable"/>).
+    /// </summary>
+    /// <remarks>
+    /// Only used when <see cref="DataPortalUrl"/> names a reply queue
+    /// with <c>?reply=name</c>. Without it, the client uses a server-named,
+    /// exclusive reply queue that is deleted when the client disconnects.
+    /// </remarks>
+    public RabbitMqQueueType ReplyQueueType { get; set; } = RabbitMqQueueType.Durable;
   }
 }

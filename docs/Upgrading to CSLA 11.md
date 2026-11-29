@@ -476,6 +476,35 @@ With SqlClient 8, the `Microsoft.Data.SqlClient.Extensions.Azure` version has to
 
 See the [SqlClient 7.0 release notes](https://github.com/dotnet/SqlClient/releases/tag/v7.0.0) for its other changes.
 
+## RabbitMQ channel declares durable queues
+
+RabbitMQ 4.0 denies transient (non-durable) queues that aren't exclusive, and CSLA 10 declared its data portal queue, and the named reply queue used with `?reply=name`, that way. Against a RabbitMQ 4 broker the server failed to start listening and clients timed out ([#5154](https://github.com/MarimerLLC/csla/issues/5154)).
+
+`Csla.Channels.RabbitMq` now declares both queues as durable classic queues by default, which RabbitMQ 3.x and 4.x accept. Messages are still sent as non-persistent. The default server-named reply queue is exclusive and doesn't change.
+
+Choose the queue type with `RabbitMqPortalOptions.QueueType` on the server and `RabbitMqProxyOptions.ReplyQueueType` on the client:
+
+```csharp
+services.AddCsla(o => o
+  .DataPortal(o => o
+    .AddServerSideDataPortal(o => o
+      .UseRabbitMqPortal(o =>
+      {
+        o.DataPortalUri = new Uri("rabbitmq://host/queue");
+        o.QueueType = RabbitMqQueueType.Quorum;
+      }))));
+```
+
+| `RabbitMqQueueType` | Declares | Brokers |
+|---|---|---|
+| `Durable` (default) | Durable classic queue | RabbitMQ 3.x and 4.x |
+| `Quorum` | Quorum queue (`x-queue-type: quorum`), replicated across a cluster | RabbitMQ 3.8 and later |
+| `Transient` | Non-durable classic queue, the CSLA 10 behavior | RabbitMQ 3.x, or 4.x with `deprecated_features.permit.transient_nonexcl_queues = true` |
+
+RabbitMQ won't redeclare an existing queue with different settings. On a 3.x broker that still has the transient queue CSLA 10 created, the server fails to start with `PRECONDITION_FAILED - inequivalent arg 'durable'` (AMQP code 406). Either delete the queue once (transient queues are also removed when the broker restarts), or set `QueueType` (and `ReplyQueueType` for a named reply queue) to `Transient` to keep it. All servers listening on the same queue must use the same queue type.
+
+A port in the data portal URI, such as `rabbitmq://host:5673/queue`, is now used. CSLA 10 ignored it and always connected to the default port 5672.
+
 ## Expired Blazor sessions are purged automatically
 
 When Blazor state management is on (`UseInMemoryApplicationContextManager = false`), the server keeps a session for each user in the `ISessionStore`. In CSLA 10, expired sessions were only removed if your app called `ISessionManager.PurgeSessions` on a schedule it set up.

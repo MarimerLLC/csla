@@ -85,21 +85,14 @@ namespace Csla.Channels.RabbitMq
         DataPortalQueueName = url.AbsolutePath.Substring(1);
         if (string.IsNullOrWhiteSpace(DataPortalQueueName))
           throw new UriFormatException("DataPortalQueueName");
-        var factory = new ConnectionFactory { HostName = url.Host };
-        if (url.Port < 0)
-          factory.Port = url.Port;
-        var userInfo = url.UserInfo.Split(':');
-        if (userInfo.Length > 0 && !string.IsNullOrWhiteSpace(userInfo[0]))
-          factory.UserName = userInfo[0];
-        if (userInfo.Length > 1)
-          factory.Password = userInfo[1];
+        var factory = RabbitMqHelpers.CreateConnectionFactory(url);
 #pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
         Connection = await factory.CreateConnectionAsync();
         Channel = await Connection.CreateChannelAsync();
 #pragma warning restore CS8774
         if (QueueListener == null)
         {
-          QueueListener = ProxyListener.GetListener(url);
+          QueueListener = ProxyListener.GetListener(url, Options.ReplyQueueType);
           await QueueListener.StartListening();
         }
       }

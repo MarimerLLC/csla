@@ -20,6 +20,10 @@ internal static class RabbitMqHelpers
   /// using its host, port and user information.
   /// </summary>
   /// <param name="uri">The data portal URI.</param>
+  /// <remarks>
+  /// The user name and password are percent-decoded, so reserved characters
+  /// such as <c>@</c>, <c>:</c> or <c>/</c> can be given as <c>%40</c>, <c>%3A</c> or <c>%2F</c>.
+  /// </remarks>
   public static ConnectionFactory CreateConnectionFactory(Uri uri)
   {
     if (uri is null)
@@ -29,11 +33,14 @@ internal static class RabbitMqHelpers
     // Uri.Port is -1 when the URI has no port and no default port for its scheme
     if (uri.Port > 0)
       factory.Port = uri.Port;
-    var userInfo = uri.UserInfo.Split(':');
-    if (userInfo.Length > 0 && !string.IsNullOrWhiteSpace(userInfo[0]))
-      factory.UserName = userInfo[0];
-    if (userInfo.Length > 1)
-      factory.Password = userInfo[1];
+    // Uri.UserInfo is still percent-encoded; the password is everything after the first ':'
+    var userInfo = uri.UserInfo;
+    var separator = userInfo.IndexOf(':');
+    var userName = separator < 0 ? userInfo : userInfo.Substring(0, separator);
+    if (!string.IsNullOrWhiteSpace(userName))
+      factory.UserName = Uri.UnescapeDataString(userName);
+    if (separator >= 0)
+      factory.Password = Uri.UnescapeDataString(userInfo.Substring(separator + 1));
     return factory;
   }
 
@@ -42,16 +49,14 @@ internal static class RabbitMqHelpers
   /// </summary>
   /// <param name="queueType">The queue type.</param>
   /// <exception cref="ArgumentOutOfRangeException"><paramref name="queueType"/> is not a defined value.</exception>
-  public static (bool Durable, IDictionary<string, object?>? Arguments) GetQueueDeclareSettings(RabbitMqQueueType queueType)
-  {
-    return queueType switch
+  public static (bool Durable, IDictionary<string, object?>? Arguments) GetQueueDeclareSettings(RabbitMqQueueType queueType) =>
+    queueType switch
     {
       RabbitMqQueueType.Durable => (true, null),
       RabbitMqQueueType.Quorum => (true, new Dictionary<string, object?> { ["x-queue-type"] = "quorum" }),
       RabbitMqQueueType.Transient => (false, null),
       _ => throw new ArgumentOutOfRangeException(nameof(queueType), queueType, null)
     };
-  }
 
   /// <summary>
   /// Declares a named, non-exclusive queue of the given type.

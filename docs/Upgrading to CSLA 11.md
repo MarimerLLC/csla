@@ -505,6 +505,8 @@ RabbitMQ won't redeclare an existing queue with different settings. On a 3.x bro
 
 A port in the data portal URI, such as `rabbitmq://host:5673/queue`, is now used. CSLA 10 ignored it and always connected to the default port 5672.
 
+The user name and password in the URI are now percent-decoded, and the password is everything after the first `:`. Encode reserved characters, such as `@` as `%40`. A password that contains a literal `%` must be written as `%25`.
+
 ## Expired Blazor sessions are purged automatically
 
 When Blazor state management is on (`UseInMemoryApplicationContextManager = false`), the server keeps a session for each user in the `ISessionStore`. In CSLA 10, expired sessions were only removed if your app called `ISessionManager.PurgeSessions` on a schedule it set up.

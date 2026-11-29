@@ -31,6 +31,8 @@ You can provide RabbitMQ username and password details, and a port other than th
 rabbitmq://username:password@host:port/queue
 ```
 
+Percent-encode reserved characters in the user name or password, for example `@` as `%40`, `:` as `%3A` and `/` as `%2F`.
+
 ### Queue type
 
 The server declares its queue as a durable classic queue by default, which works with RabbitMQ 3.x and 4.x. Set `QueueType` to choose another type:

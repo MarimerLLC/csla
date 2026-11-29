@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------------------------------
+//-----------------------------------------------------------------------
 // <copyright file="RabbitMqProxy.cs" company="Marimer LLC">
 //     Copyright (c) Marimer LLC. All rights reserved.
 //     Website: https://cslanet.com
@@ -69,7 +69,7 @@ namespace Csla.Channels.RabbitMq
 
     /// <summary>
     /// Method responsible for creating the Connection,
-    /// Channel, ReplyQueue, and DataPortalQueueName values
+    /// Channel, reply queue listener, and DataPortalQueueName values
     /// used for bi-directional communication.
     /// </summary>
     [MemberNotNull(nameof(Connection), nameof(Channel), nameof(QueueListener))]
@@ -92,19 +92,30 @@ namespace Csla.Channels.RabbitMq
 #pragma warning restore CS8774
         if (QueueListener == null)
         {
-          QueueListener = ProxyListener.GetListener(url, Options.ReplyQueueType);
-          await QueueListener.StartListening();
+          var listener = ProxyListener.GetListener(url, Options.ReplyQueueType);
+#pragma warning disable CS8774 // 11/22/2024, Nullable analysis can't track nullability with async/await
+          _replyQueueName = await listener.AcquireAsync();
+          QueueListener = listener;
+#pragma warning restore CS8774
         }
       }
     }
 
-    private void DisposeRabbitMq()
+    private string? _replyQueueName;
+
+    private async Task DisposeRabbitMqAsync()
     {
-      QueueListener?.Dispose();
+      // The listener is shared with other proxies: release it rather than closing it,
+      // so replies to their calls still in progress keep arriving.
+      var listener = QueueListener;
+      QueueListener = null;
+      _replyQueueName = null;
       Channel?.Dispose();
       Connection?.Dispose();
       Channel = null;
       Connection = null;
+      if (listener != null)
+        await listener.ReleaseAsync();
     }
 
     /// <inheritdoc />
@@ -126,7 +137,7 @@ namespace Csla.Channels.RabbitMq
       }
       finally
       {
-        DisposeRabbitMq();
+        await DisposeRabbitMqAsync();
       }
     }
 
@@ -149,7 +160,7 @@ namespace Csla.Channels.RabbitMq
       }
       finally
       {
-        DisposeRabbitMq();
+        await DisposeRabbitMqAsync();
       }
     }
 
@@ -170,7 +181,7 @@ namespace Csla.Channels.RabbitMq
       }
       finally
       {
-        DisposeRabbitMq();
+        await DisposeRabbitMqAsync();
       }
     }
 
@@ -193,7 +204,7 @@ namespace Csla.Channels.RabbitMq
       }
       finally
       {
-        DisposeRabbitMq();
+        await DisposeRabbitMqAsync();
       }
     }
 
@@ -212,11 +223,14 @@ namespace Csla.Channels.RabbitMq
       var resetEvent = new Threading.AsyncManualResetEvent();
       var wip = Wip.WorkInProgress.GetOrAdd(correlationId, new WipItem(resetEvent));
 
-      await SendMessage(QueueListener!.ReplyQueue!.QueueName, correlationId, operation, serialized);
+      await SendMessage(_replyQueueName!, correlationId, operation, serialized);
 
       var timeout = Task.Delay(Options.Timeout);
       if (await Task.WhenAny(wip.ResetEvent.WaitAsync(), timeout) == timeout)
+      {
+        Wip.WorkInProgress.TryRemove(correlationId, out _);
         throw new TimeoutException();
+      }
 
       return wip.Response!;
     }

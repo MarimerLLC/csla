@@ -43,6 +43,54 @@ public class RabbitMqChannelTests
   }
 
   [TestMethod]
+  public void CreateConnectionFactory_DecodesPercentEncodedUserInfo()
+  {
+    var factory = RabbitMqHelpers.CreateConnectionFactory(new Uri("rabbitmq://svc%40corp:p%40ss%3Aw%2Frd@broker/myservice"));
+
+    factory.UserName.Should().Be("svc@corp");
+    factory.Password.Should().Be("p@ss:w/rd");
+  }
+
+  [TestMethod]
+  public void CreateConnectionFactory_PasswordIsEverythingAfterFirstColon()
+  {
+    var factory = RabbitMqHelpers.CreateConnectionFactory(new Uri("rabbitmq://alice:a:b@broker/myservice"));
+
+    factory.UserName.Should().Be("alice");
+    factory.Password.Should().Be("a:b");
+  }
+
+  [TestMethod]
+  public void CreateConnectionFactory_UserNameWithoutPasswordKeepsDefaultPassword()
+  {
+    var factory = RabbitMqHelpers.CreateConnectionFactory(new Uri("rabbitmq://alice@broker/myservice"));
+
+    factory.UserName.Should().Be("alice");
+    factory.Password.Should().Be(ConnectionFactory.DefaultPass);
+  }
+
+  [TestMethod]
+  public void GetListener_SameBrokerReplyQueueAndTypeShareListener()
+  {
+    var first = ProxyListener.GetListener(new Uri("rabbitmq://broker:5673/service1?reply=shared"), RabbitMqQueueType.Durable);
+    var second = ProxyListener.GetListener(new Uri("rabbitmq://broker:5673/service2?reply=shared"), RabbitMqQueueType.Durable);
+
+    second.Should().BeSameAs(first);
+  }
+
+  [TestMethod]
+  public void GetListener_DifferentBrokerReplyQueueOrTypeGetOwnListener()
+  {
+    var listener = ProxyListener.GetListener(new Uri("rabbitmq://broker:5673/service?reply=a"), RabbitMqQueueType.Durable);
+
+    ProxyListener.GetListener(new Uri("rabbitmq://other:5673/service?reply=a"), RabbitMqQueueType.Durable).Should().NotBeSameAs(listener);
+    ProxyListener.GetListener(new Uri("rabbitmq://broker:5674/service?reply=a"), RabbitMqQueueType.Durable).Should().NotBeSameAs(listener);
+    ProxyListener.GetListener(new Uri("rabbitmq://user:pw@broker:5673/service?reply=a"), RabbitMqQueueType.Durable).Should().NotBeSameAs(listener);
+    ProxyListener.GetListener(new Uri("rabbitmq://broker:5673/service?reply=b"), RabbitMqQueueType.Durable).Should().NotBeSameAs(listener);
+    ProxyListener.GetListener(new Uri("rabbitmq://broker:5673/service?reply=a"), RabbitMqQueueType.Quorum).Should().NotBeSameAs(listener);
+  }
+
+  [TestMethod]
   public void CreateConnectionFactory_KeepsDefaultCredentialsWithoutUserInfo()
   {
     var factory = RabbitMqHelpers.CreateConnectionFactory(new Uri("rabbitmq://broker/myservice"));

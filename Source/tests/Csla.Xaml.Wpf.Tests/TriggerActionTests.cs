@@ -63,7 +63,64 @@ namespace Csla.Xaml.Wpf.Tests
       public void Go(string value) { }
     }
 
+    private class TypedSenderTarget
+    {
+      public ExecuteEventArgs Args { get; private set; }
+
+      public void Go(FrameworkElement sender, ExecuteEventArgs e) => Args = e;
+
+      public void Go() => throw new InvalidOperationException("Wrong overload");
+    }
+
+    private class EventArgsOverloadTarget
+    {
+      public string Called { get; private set; }
+
+      public void Go(object sender, EventArgs e) => Called = nameof(EventArgs);
+
+      public void Go(object sender, ExecuteEventArgs e) => Called = nameof(ExecuteEventArgs);
+    }
+
+    private class GenericOverloadTarget
+    {
+      public int Calls { get; private set; }
+
+      public void Go<T>() => throw new InvalidOperationException("Wrong overload");
+
+      public void Go() => Calls++;
+    }
+
+    private class ThrowingTarget
+    {
+      public bool Thrown { get; private set; }
+
+      public void Go() => throw new InvalidOperationException("Sync failure");
+
+      public async Task GoAsync()
+      {
+        await Task.Yield();
+        Thrown = true;
+        throw new InvalidOperationException("Async failure");
+      }
+    }
+
     private static void Click(Button button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    private static Button WithTrigger(object target, string methodName)
+    {
+      var button = new Button();
+      _ = new TriggerAction { DataContext = target, MethodName = methodName, TargetControl = button };
+      return button;
+    }
+
+    private static Button WithInvokeMethod(object target, string methodName)
+    {
+      var button = new Button();
+      InvokeMethod.SetTarget(button, target);
+      InvokeMethod.SetMethodName(button, methodName);
+      InvokeMethod.SetTriggerEvent(button, "Click");
+      return button;
+    }
 
     [TestMethod]
     public void SaveAsync_OnViewModel_InvokesExecuteEventArgsOverload()
@@ -168,6 +225,117 @@ namespace Csla.Xaml.Wpf.Tests
         Assert.AreSame(button, vm.Args.TriggerSource);
         Assert.AreEqual("param", vm.Args.MethodParameter);
       });
+    }
+
+    [TestMethod]
+    public void InvokeMethod_OverloadedWithoutExecuteArgs_FallsBackToParameterless()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var target = new ParameterlessTarget();
+
+        Click(WithInvokeMethod(target, "Go"));
+
+        Assert.AreEqual(1, target.Calls);
+      });
+    }
+
+    [TestMethod]
+    public void InvokeMethod_NoSupportedOverload_ThrowsNotSupported()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var button = WithInvokeMethod(new UnsupportedTarget(), "Go");
+
+        Assert.ThrowsExactly<NotSupportedException>(() => Click(button));
+      });
+    }
+
+    [TestMethod]
+    public void InvokeMethod_UnknownMethod_ThrowsMissingMethod()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var button = WithInvokeMethod(new ParameterlessTarget(), "DoesNotExist");
+
+        Assert.ThrowsExactly<MissingMethodException>(() => Click(button));
+      });
+    }
+
+    [TestMethod]
+    public void TypedSenderOverload_IsPreferredOverParameterless()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var trigger = new TypedSenderTarget();
+        var invoke = new TypedSenderTarget();
+
+        Click(WithTrigger(trigger, "Go"));
+        Click(WithInvokeMethod(invoke, "Go"));
+
+        Assert.IsNotNull(trigger.Args);
+        Assert.IsNotNull(invoke.Args);
+      });
+    }
+
+    [TestMethod]
+    public void ExactExecuteEventArgsOverload_IsPreferredOverEventArgs()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var target = new EventArgsOverloadTarget();
+
+        Click(WithTrigger(target, "Go"));
+
+        Assert.AreEqual(nameof(ExecuteEventArgs), target.Called);
+      });
+    }
+
+    [TestMethod]
+    public void GenericOverload_IsIgnored()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var target = new GenericOverloadTarget();
+
+        Click(WithTrigger(target, "Go"));
+
+        Assert.AreEqual(1, target.Calls);
+      });
+    }
+
+    [TestMethod]
+    public void SyncFailure_IsNotWrappedInTargetInvocationException()
+    {
+      DispatcherContext.Run(async () =>
+      {
+        await Task.Yield();
+        var button = WithTrigger(new ThrowingTarget(), "Go");
+
+        Assert.ThrowsExactly<InvalidOperationException>(() => Click(button));
+      });
+    }
+
+    [TestMethod]
+    public void AsyncFailure_IsRaisedOnDispatcher()
+    {
+      Assert.ThrowsExactly<InvalidOperationException>(() => DispatcherContext.Run(async () =>
+      {
+        var target = new ThrowingTarget();
+        Exception raised = null;
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.UnhandledException += (_, e) => raised = e.Exception;
+
+        Click(WithTrigger(target, "GoAsync"));
+        await DispatcherContext.WaitUntilAsync(() => raised != null);
+
+        Assert.IsTrue(target.Thrown);
+      }));
     }
   }
 }

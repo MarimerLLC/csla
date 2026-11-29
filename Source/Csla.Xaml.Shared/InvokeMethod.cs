@@ -229,18 +229,19 @@ namespace Csla.Xaml
     {
       object target = GetTarget(_element) ?? throw new InvalidOperationException("Target must not be null.");
       var methodName = GetMethodName(_element);
-      var targetMethod = TriggerMethodResolver.FindMethod(target.GetType(), methodName);
+      var targetMethod = TriggerMethodResolver.FindMethod(target.GetType(), methodName, GetType());
       if (targetMethod == null)
         throw new MissingMethodException(methodName);
 
       object? p = GetMethodParameter(_element);
       var pCount = targetMethod.GetParameters().Length;
+      object? result;
       try
       {
         if (pCount == 0)
-          targetMethod.Invoke(target, null);
+          result = targetMethod.Invoke(target, null);
         else if (pCount == 2)
-          targetMethod.Invoke(
+          result = targetMethod.Invoke(
             target,
             [
               this, new ExecuteEventArgs(p, e, (FrameworkElement)_element)
@@ -255,6 +256,7 @@ namespace Csla.Xaml
         else
           throw;
       }
+      TriggerMethodResolver.ObserveResult(result);
     }
   }
 }

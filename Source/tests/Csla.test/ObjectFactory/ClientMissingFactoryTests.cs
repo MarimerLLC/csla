@@ -7,6 +7,7 @@
 //-----------------------------------------------------------------------
 
 using AwesomeAssertions;
+using Csla.Configuration;
 using Csla.Core;
 using Csla.DataPortalClient;
 using Csla.Server;
@@ -89,6 +90,34 @@ namespace Csla.Test.ObjectFactory
 
       _recorder.Updates.Should().Be(1);
     }
+
+    [TestMethod]
+    public void SaveWithLocalDataPortal_FactoryTypeMissing_ThrowsFromServer()
+    {
+      using var testHost = CslaTestHost.Create();
+      var root = testHost.ApplicationContext.CreateInstanceDI<ClientMissingFactoryRoot>();
+      root.Name = "new";
+
+      var act = () => root.Save();
+
+      act.Should().Throw<Csla.DataPortalException>()
+        .Which.BusinessException.Should().BeOfType<InvalidOperationException>();
+    }
+
+    [TestMethod]
+    public void SaveThroughRemoteDataPortal_FactoryOnlyOnServer_RunsServerFactory()
+    {
+      using var testHost = CslaTestHost.Create(t => t.ConfigureCsla(opts => opts.DataPortal(dp => dp
+        .AddClientSideDataPortal(c => c.UseFakeRemoteDataPortalProxy())
+        .AddServerSideDataPortal(s => s.RegisterObjectFactoryLoader<ServerOnlyFactoryLoader>()))));
+      var root = testHost.GetDataPortal<ClientMissingFactoryRoot>().Create();
+      root.Name = "new";
+
+      root = root.Save();
+
+      root.Name.Should().Be("updated on server");
+      root.IsNew.Should().BeFalse();
+    }
   }
 
   [Server.ObjectFactory("Csla.Test.ObjectFactory.ServerOnlyFactory, Csla.Test.ServerOnlyDal")]
@@ -109,6 +138,41 @@ namespace Csla.Test.ObjectFactory
   [Serializable]
   public class ClientMissingFactoryCommand : CommandBase<ClientMissingFactoryCommand>
   {
+  }
+
+  /// <summary>
+  /// Factory that only the "server" can resolve, through <see cref="ServerOnlyFactoryLoader"/>.
+  /// </summary>
+  public class ServerOnlyFactory(ApplicationContext applicationContext) : Server.ObjectFactory(applicationContext)
+  {
+    public object Create()
+    {
+      var obj = ApplicationContext.CreateInstanceDI<ClientMissingFactoryRoot>();
+      MarkNew(obj);
+      return obj;
+    }
+
+    public object Update(ClientMissingFactoryRoot obj)
+    {
+      obj.Name = "updated on server";
+      MarkOld(obj);
+      return obj;
+    }
+  }
+
+  /// <summary>
+  /// Resolves the factory type only on the logical server, like a client
+  /// that does not reference the DAL assembly.
+  /// </summary>
+  public class ServerOnlyFactoryLoader(ApplicationContext applicationContext) : IObjectFactoryLoader
+  {
+    public Type GetFactoryType(string factoryName)
+      => applicationContext.LogicalExecutionLocation == ApplicationContext.LogicalExecutionLocations.Server
+        ? typeof(ServerOnlyFactory)
+        : throw new InvalidOperationException($"Factory type {factoryName} is not available on the client");
+
+    public object GetFactory(string factoryName)
+      => applicationContext.CreateInstanceDI(GetFactoryType(factoryName));
   }
 
   public class UpdateRecorder

@@ -447,7 +447,8 @@ namespace Csla
     /// needs the type to read RunLocal from the factory method; in an n-tier
     /// deployment the factory assembly usually exists only on the server, so an
     /// unresolvable type means "call the configured proxy". The server resolves
-    /// the type again and reports a missing factory there.
+    /// the type again and reports a missing factory there. Only type-load
+    /// failures are ignored; any other loader exception still surfaces.
     /// </summary>
     [return: DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private static Type? TryGetClientFactoryType(Server.IObjectFactoryLoader? factoryLoader, string factoryTypeName)
@@ -458,7 +459,7 @@ namespace Csla
       {
         return factoryLoader.GetFactoryType(factoryTypeName);
       }
-      catch
+      catch (Exception ex) when (ex is InvalidOperationException or TypeLoadException or FileNotFoundException or FileLoadException or BadImageFormatException)
       {
         return null;
       }

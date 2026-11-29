@@ -51,7 +51,7 @@ namespace Csla.Xaml
       if (MethodName is null)
         throw new InvalidOperationException($"{nameof(MethodName)} == null");
 
-      var targetMethod = target.GetType().GetMethod(MethodName);
+      var targetMethod = TriggerMethodResolver.FindMethod(target.GetType(), MethodName);
       if (targetMethod == null)
       {
 #if NETFX_CORE

@@ -229,7 +229,7 @@ namespace Csla.Xaml
     {
       object target = GetTarget(_element) ?? throw new InvalidOperationException("Target must not be null.");
       var methodName = GetMethodName(_element);
-      var targetMethod = target.GetType().GetMethod(methodName);
+      var targetMethod = TriggerMethodResolver.FindMethod(target.GetType(), methodName);
       if (targetMethod == null)
         throw new MissingMethodException(methodName);
 

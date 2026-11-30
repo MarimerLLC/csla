@@ -167,6 +167,30 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
+    public void NonPartialSubclassWithOverrideCreatesWithoutFallback()
+    {
+      // The override is not an operation the base class's mapping lacks: the
+      // mapping calls the virtual method, which runs the override.
+      var portal = _testHost.GetDataPortal<OverrideOpsCustomer>();
+
+      portal.Create(new GeneratedDispatchCriteria<OverrideOpsCustomer>());
+
+      GeneratedDispatchLog.Calls.Should().Equal("OverrideOpsCustomer.Create");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void NonPartialSubclassWithOverrideCreatesChildWithNullCriteriaWithoutFallback()
+    {
+      var portal = _testHost.GetChildDataPortal<OverrideChild>();
+
+      portal.CreateChild(new NullCriteriaParent(), null);
+
+      GeneratedDispatchLog.Calls.Should().Equal("OverrideChild.CreateChild(parent, null)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
     public void SubclassWithoutOperationsFetchesThroughPrivateBaseMethod()
     {
       var portal = _testHost.GetDataPortal<PrivateOpsCustomer>();
@@ -275,5 +299,29 @@ namespace Csla.Test.DataPortal
   // Keeps using the base class's mapping, which can call the private Fetch.
   public partial class PrivateOpsCustomer : PrivateOpsBase<PrivateOpsCustomer>
   {
+  }
+
+  // Not partial; overrides the base class's Create(GeneratedDispatchCriteria<T>).
+  public class OverrideOpsCustomer : GeneratedDispatchAppBase<OverrideOpsCustomer>
+  {
+    [Create]
+    protected override void Create(GeneratedDispatchCriteria<OverrideOpsCustomer> criteria)
+      => GeneratedDispatchLog.Calls.Add("OverrideOpsCustomer.Create");
+  }
+
+  public partial class OverrideChildBase<T> : BusinessBase<T>
+    where T : OverrideChildBase<T>
+  {
+    [CreateChild]
+    protected virtual void CreateChild(INullCriteriaParent parent, object sibling)
+      => GeneratedDispatchLog.Calls.Add("OverrideChildBase.CreateChild");
+  }
+
+  // Not partial; overrides a child create whose second argument is null.
+  public class OverrideChild : OverrideChildBase<OverrideChild>
+  {
+    [CreateChild]
+    protected override void CreateChild(INullCriteriaParent parent, object sibling)
+      => GeneratedDispatchLog.Calls.Add($"OverrideChild.CreateChild({(parent is null ? "null" : "parent")}, {sibling ?? "null"})");
   }
 }

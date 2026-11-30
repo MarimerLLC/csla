@@ -92,11 +92,13 @@ namespace Csla.Server
     /// Returns true when the generated mapping of <paramref name="mappingType"/>
     /// knows every data portal operation method of <paramref name="target"/>:
     /// the target is of that type, or no type between the target's type and
-    /// <paramref name="mappingType"/> declares an operation method. A
-    /// subclass that declares operation methods but has no generated mapping
-    /// of its own (it is not partial) uses the mapping of its base class,
-    /// which cannot take those methods into account. Generated code then
-    /// leaves the calls it could get wrong to reflection-based dispatch.
+    /// <paramref name="mappingType"/> declares an operation method other than
+    /// an override of an operation method. A subclass that declares operation
+    /// methods but has no generated mapping of its own (it is not partial)
+    /// uses the mapping of its base class, which cannot take those methods
+    /// into account. Generated code then leaves the calls it could get wrong
+    /// to reflection-based dispatch. Overrides need no such care: the mapping
+    /// calls the overridden method virtually, which runs the override.
     /// </summary>
     /// <param name="mappingType">Type whose generated code implements the mapping.</param>
     /// <param name="target">Business object the data portal operation is invoked on.</param>
@@ -124,11 +126,22 @@ namespace Csla.Server
       {
         foreach (var method in current.GetMethods(flags))
         {
-          if (method.IsDefined(typeof(DataPortalOperationAttribute), inherit: false))
+          if (method.IsDefined(typeof(DataPortalOperationAttribute), inherit: false) && !OverridesOperation(method))
             return true;
         }
       }
       return false;
+    }
+
+    // An override of an operation method is not a new operation: the generated
+    // mapping that knows the overridden method calls it virtually, so the
+    // call reaches the override. If the overridden method is declared below
+    // the mapping type, the walk counts it where it is declared.
+    private static bool OverridesOperation(System.Reflection.MethodInfo method)
+    {
+      var baseDefinition = method.GetBaseDefinition();
+      return baseDefinition.DeclaringType != method.DeclaringType
+        && baseDefinition.IsDefined(typeof(DataPortalOperationAttribute), inherit: false);
     }
   }
 }

@@ -65,5 +65,21 @@ namespace Csla.Server
 
       return new CallMethodException(target.GetType().Name + "." + methodName + " " + Resources.MethodCallFailed, exception);
     }
+
+    /// <summary>
+    /// Gets the key of a criteria type in a data portal operation name, as
+    /// the data portal computes it. Generated name-based dispatch uses it for
+    /// criteria types that depend on a type parameter, whose operation name
+    /// is only known at run time.
+    /// </summary>
+    /// <param name="type">Criteria parameter type.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="type"/> is <see langword="null"/>.</exception>
+    public static string GetOperationTypeKey(Type type)
+    {
+      if (type is null)
+        throw new ArgumentNullException(nameof(type));
+
+      return DataPortalOperationNameHelper.GetTypeKey(type);
+    }
   }
 }

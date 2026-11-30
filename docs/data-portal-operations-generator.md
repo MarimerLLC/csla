@@ -78,9 +78,9 @@ The generated code for `Customer` calls `Create`, `InsertChild` and `Update` dir
 * When several methods could take the criteria, the generated code uses the scores of reflection-based dispatch: 3 per criteria value of the exact parameter type, 2 for an assignable type and 1 for `object`, less one per level of inheritance, plus one per injected parameter. It calls a method only when no other method could tie or outscore it for those criteria, and otherwise leaves the call to reflection.
 * A `null` criteria value is passed to a reference type or `Nullable<T>` parameter when no other method of the same operation with the same number of criteria could take those criteria, `null` or not. For example, with `Fetch(int id, string name)` and `Fetch(Guid id, string name)` a `null` name is dispatched by the generated code, but with `Fetch(string name)` and `Fetch(object key)` a `null` is left to reflection, which scores `null` higher for `object` than for `string`.
 
-### Subclasses without operation methods
+### Criteria that use a type parameter
 
-A concrete `partial` class that declares no operation methods also gets generated dispatch when it inherits a mapping the generator generates for a concrete base class in the same project. Otherwise the data portal would use the base class's mapping, which is built for the base class: it cannot dispatch criteria that use the base class's type parameters by name, such as `Create(MyCriteria<T>)`, and leaves those calls to reflection.
+When the criteria types of a generic base class's operation method use its type parameter, such as `Create(MyCriteria<T>)`, the operation name depends on the type argument (`Create__MyCriteria_1_Customer` for `Customer`). The generated code of the base class computes such names at run time, so a subclass that declares no operation methods is dispatched by name through the base class's code. This works whether or not the subclass is `partial`, and when the base class is in another assembly.
 
 ```csharp
 public partial class AppBase<T> : BusinessBase<T>
@@ -90,17 +90,14 @@ public partial class AppBase<T> : BusinessBase<T>
   protected virtual void Create(MyCriteria<T> criteria) { }
 }
 
-// Gets its own dispatch, which calls Create(MyCriteria<Customer>) by name
-public partial class Customer : AppBase<Customer>
+// No generated code of its own: AppBase<Customer>'s generated code calls
+// Create(MyCriteria<Customer>) by name
+public class Customer : AppBase<Customer>
 {
 }
 ```
 
-Make such subclasses `partial`. The subclass keeps using the base class's mapping when:
-
-* it is not `partial`, or is a record;
-* the base class declares a private operation method, which only the base class's generated code can call;
-* the base class implements a mapping interface itself (a hand-written mapping), or is in another assembly.
+A method is left to reflection when another operation method of the class could have the same name for some type argument, for example `Fetch(MyCriteria<T>)` next to `Fetch(MyCriteria<int>)`, or `Fetch(T)` next to any other `Fetch` that takes criteria. The check does not use the constraints on `T`. Criteria types that use both a type parameter and `dynamic` are also left to reflection.
 
 The generated code cannot call some methods, but still takes them into account when it chooses between methods, and reflection-based dispatch calls them as before:
 

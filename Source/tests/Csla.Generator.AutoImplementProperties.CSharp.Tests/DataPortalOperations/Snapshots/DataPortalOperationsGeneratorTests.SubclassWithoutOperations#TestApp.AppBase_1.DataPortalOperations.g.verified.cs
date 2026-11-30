@@ -110,6 +110,21 @@ namespace TestApp
           }
           break;
       }
+      if (operationName == "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))
+      {
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
+        {
+          try
+          {
+            __operations.Create__MyCriteria_1_T((global::TestApp.MyCriteria<T>)criteria[0]!);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Create", __ex);
+          }
+          return;
+        }
+      }
       throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
     }
   }

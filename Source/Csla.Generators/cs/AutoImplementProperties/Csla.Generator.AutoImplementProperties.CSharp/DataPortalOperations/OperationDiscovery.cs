@@ -85,7 +85,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       ct.ThrowIfCancellationRequested();
 
       var compilation = context.SemanticModel.Compilation;
-      var header = BuildHeader(type, context.TargetNode, compilation, ct);
+      var header = BuildHeader(type, context.TargetNode, compilation);
       var model = BuildMethod(method, kind);
       return new OperationMethodEntry(header, model);
     }
@@ -125,7 +125,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
             continue;
 
           ct.ThrowIfCancellationRequested();
-          header ??= BuildHeader(type, node, compilation, ct);
+          header ??= BuildHeader(type, node, compilation);
           entries.Add(new OperationMethodEntry(header with { IsPartial = IsPartialAllTheWay(node) }, BuildMethod(method, kind)));
         }
       }
@@ -143,7 +143,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       var nodes = type.DeclaringSyntaxReferences.Select(r => r.GetSyntax(ct)).ToList();
       if (nodes.Count == 0)
         return null;
-      return BuildHeader(type, nodes[0], compilation, ct) with { IsPartial = nodes.All(IsPartialAllTheWay) };
+      return BuildHeader(type, nodes[0], compilation) with { IsPartial = nodes.All(IsPartialAllTheWay) };
     }
 
     /// <summary>
@@ -174,7 +174,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     internal static bool IsCandidateMethod(IMethodSymbol method)
       => method.MethodKind == MethodKind.Ordinary && !method.IsStatic && !method.IsGenericMethod;
 
-    private static OperationTypeHeader BuildHeader(INamedTypeSymbol type, SyntaxNode methodNode, Compilation compilation, CancellationToken ct)
+    private static OperationTypeHeader BuildHeader(INamedTypeSymbol type, SyntaxNode methodNode, Compilation compilation)
     {
       var containers = new List<INamedTypeSymbol>();
       for (var container = type.ContainingType; container is not null; container = container.ContainingType)
@@ -204,7 +204,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         IsPartial = IsPartialAllTheWay(methodNode),
         IsAbstract = type.IsAbstract,
         IsGeneric = isGeneric,
-        HidesInheritedOperationsInterface = HidesInheritedOperationsInterface(type, compilation, ct),
+        HidesInheritedOperationsInterface = HidesInheritedOperationsInterface(type, compilation),
         ImplementsOperationMapping = type.Interfaces.Any(i => i.ToDisplayString() == OperationMappingName),
         ImplementsNamedOperationMapping = type.Interfaces.Any(i => i.ToDisplayString() == NamedOperationMappingName),
         IsRecord = type.IsRecord,
@@ -471,6 +471,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       var parameters = method.Parameters.Select(BuildParameter).ToArray();
       var criteriaKeys = parameters.Where(p => !p.IsInjected).Select(p => p.TypeKey).ToArray();
       var operationName = criteriaKeys.Length == 0 ? kind : kind + "__" + string.Join("_", criteriaKeys);
+      var (runtimeNameExpression, operationNamePrefix, operationNameSuffix) = GetRuntimeOperationName(method, kind, operationName);
 
       return new OperationMethodModel
       {
@@ -481,6 +482,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         IsAsync = IsAwaitable(method.ReturnType),
         Parameters = new EquatableArray<OperationParameterModel>(parameters),
         OperationName = operationName,
+        RuntimeOperationNameExpression = runtimeNameExpression,
+        OperationNamePrefix = operationNamePrefix,
+        OperationNameSuffix = operationNameSuffix,
         RunLocal = HasAttribute(method, RunLocalAttributeName),
         NoExtension = HasAttribute(method, NoDataPortalExtensionAttributeName),
         CanCall = CanNameSignature(method),
@@ -598,6 +602,111 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       return typeSymbol.MetadataName;
     }
 
+    /// <summary>
+    /// For a method whose criteria types use a type parameter, the operation
+    /// name depends on the type argument, so generated named dispatch
+    /// computes it at run time, the way the data portal does. Returns a C#
+    /// expression that computes the name, or null when the name is a
+    /// compile-time constant or a criteria type that uses a type parameter
+    /// also uses dynamic (typeof cannot name it). Also returns the start and
+    /// the end of the name that are known at compile time (the whole name
+    /// and an empty string for a constant name), which other methods' names
+    /// are compared with to rule out a shared name at run time.
+    /// </summary>
+    private static (string? Expression, string Prefix, string Suffix) GetRuntimeOperationName(IMethodSymbol method, string kind, string operationName)
+    {
+      var criteriaTypes = method.Parameters.Where(p => !IsInjected(p)).Select(p => p.Type).ToList();
+      if (!criteriaTypes.Any(ContainsTypeParameter))
+        return (null, operationName, string.Empty);
+
+      var template = new StringBuilder(kind).Append("__");
+      var parts = new List<string>();
+      var literal = new StringBuilder(kind).Append("__");
+      var canName = true;
+      for (var i = 0; i < criteriaTypes.Count; i++)
+      {
+        var type = criteriaTypes[i];
+        if (i > 0)
+        {
+          template.Append('_');
+          literal.Append('_');
+        }
+        AppendOperationTypeKeyTemplate(type, template);
+
+        if (!ContainsTypeParameter(type))
+        {
+          literal.Append(GetOperationTypeKey(type));
+          continue;
+        }
+
+        canName &= !ContainsDynamic(type);
+        if (literal.Length > 0)
+          parts.Add(SymbolDisplay.FormatLiteral(literal.ToString(), quote: true));
+        literal.Clear();
+        parts.Add($"global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof({type.ToDisplayString(PatternFormat)}))");
+      }
+      if (literal.Length > 0)
+        parts.Add(SymbolDisplay.FormatLiteral(literal.ToString(), quote: true));
+
+      var text = template.ToString();
+      return (canName ? string.Join(" + ", parts) : null,
+        text.Substring(0, text.IndexOf(TypeParameterPlaceholder)),
+        text.Substring(text.LastIndexOf(TypeParameterPlaceholder) + 1));
+    }
+
+    /// <summary>
+    /// Stands for the key of a type parameter, which is only known at run
+    /// time, in <see cref="AppendOperationTypeKeyTemplate"/>.
+    /// </summary>
+    private const char TypeParameterPlaceholder = '\0';
+
+    /// <summary>
+    /// Appends the type key of <see cref="GetOperationTypeKey"/>, with
+    /// <see cref="TypeParameterPlaceholder"/> in place of the key of each
+    /// type parameter.
+    /// </summary>
+    private static void AppendOperationTypeKeyTemplate(ITypeSymbol type, StringBuilder builder)
+    {
+      if (type is ITypeParameterSymbol)
+      {
+        builder.Append(TypeParameterPlaceholder);
+      }
+      else if (type is IArrayTypeSymbol arrayType)
+      {
+        AppendOperationTypeKeyTemplate(arrayType.ElementType, builder);
+        builder.Append("Array");
+      }
+      else if (type.TypeKind == TypeKind.Dynamic)
+      {
+        builder.Append("Object");
+      }
+      else if (type is INamedTypeSymbol { IsGenericType: true } namedType)
+      {
+        builder.Append(namedType.MetadataName.Replace('`', '_')).Append('_');
+        var typeArguments = new List<ITypeSymbol>();
+        CollectTypeArguments(namedType, typeArguments);
+        for (var i = 0; i < typeArguments.Count; i++)
+        {
+          if (i > 0)
+            builder.Append('_');
+          AppendOperationTypeKeyTemplate(typeArguments[i], builder);
+        }
+      }
+      else
+      {
+        builder.Append(type.MetadataName);
+      }
+    }
+
+    private static bool ContainsDynamic(ITypeSymbol type) => type switch
+    {
+      { TypeKind: TypeKind.Dynamic } => true,
+      IArrayTypeSymbol array => ContainsDynamic(array.ElementType),
+      INamedTypeSymbol named => named.TypeArguments.Any(ContainsDynamic)
+        || (named.ContainingType is not null && ContainsDynamic(named.ContainingType)),
+      _ => false
+    };
+
     private static void CollectTypeArguments(INamedTypeSymbol type, List<ITypeSymbol> typeArguments)
     {
       if (type.ContainingType is not null)
@@ -606,157 +715,21 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     }
 
     /// <summary>
-    /// Where the data portal operation mapping a class inherits comes from.
+    /// Returns true when the type will expose a generated operations interface.
     /// </summary>
-    private enum InheritedMappingSource
+    internal static bool WillGenerateOperationsInterface(INamedTypeSymbol type)
     {
-      /// <summary>No base class implements a mapping interface.</summary>
-      None,
-      /// <summary>
-      /// A base class declares a mapping interface itself (hand-written in
-      /// source, or any mapping of a base class in another assembly).
-      /// </summary>
-      Declared,
-      /// <summary>The generator generates the mapping of a concrete base class in this assembly.</summary>
-      Generated
-    }
-
-    /// <summary>
-    /// What a class inherits from its base classes, as far as generated
-    /// operations code is concerned.
-    /// </summary>
-    /// <param name="Mapping">Where the nearest mapping comes from.</param>
-    /// <param name="MappingProvider">The base class providing the nearest mapping, if any.</param>
-    /// <param name="HasOperationsInterface">An accessible base class exposes a nested IDataPortalOperations interface.</param>
-    private readonly record struct InheritedState(InheritedMappingSource Mapping, INamedTypeSymbol? MappingProvider, bool HasOperationsInterface);
-
-    /// <summary>
-    /// Walks the base classes of a type once, from the root down, so each
-    /// base class is examined with what it inherits already known.
-    /// </summary>
-    private static InheritedState GetInheritedState(INamedTypeSymbol type, Compilation compilation, CancellationToken ct)
-    {
-      var chain = new List<INamedTypeSymbol>();
-      for (var baseType = type.BaseType; baseType is not null && baseType.SpecialType != SpecialType.System_Object; baseType = baseType.BaseType)
-        chain.Add(baseType.OriginalDefinition);
-
-      var state = default(InheritedState);
-      for (var i = chain.Count - 1; i >= 0; i--)
-      {
-        ct.ThrowIfCancellationRequested();
-        var definition = chain[i];
-        var isLocal = SymbolEqualityComparer.Default.Equals(definition.ContainingAssembly, compilation.Assembly);
-        var generatesInterface = isLocal && WillGenerateOperationsInterface(definition, state, compilation, ct);
-
-        var hasInterface = state.HasOperationsInterface
-          || generatesInterface
-          || definition.GetTypeMembers(OperationsInterfaceName).Any(t => compilation.IsSymbolAccessibleWithin(t, compilation.Assembly));
-
-        if (DeclaresOperationMapping(definition))
-          state = new InheritedState(InheritedMappingSource.Declared, definition, hasInterface);
-        else if (generatesInterface && !definition.IsAbstract)
-          state = new InheritedState(InheritedMappingSource.Generated, definition, hasInterface);
-        else
-          state = state with { HasOperationsInterface = hasInterface };
-      }
-      return state;
-    }
-
-    /// <summary>
-    /// Returns true when the generator gives the type an operations
-    /// interface: it declares operation methods, or it is a concrete
-    /// subclass handled by <see cref="GetInheritingType"/>.
-    /// </summary>
-    private static bool WillGenerateOperationsInterface(INamedTypeSymbol type, InheritedState inherited, Compilation compilation, CancellationToken ct)
-    {
-      if (type.TypeKind != TypeKind.Class || !IsPartialAllTheWay(type, ct))
+      if (type.TypeKind != TypeKind.Class)
         return false;
 
-      return DeclaresOperationMethods(type) || IsInheritingTypeCandidate(type, inherited, compilation);
-    }
-
-    /// <summary>
-    /// The type declares operation methods the generator pipeline discovers
-    /// through their operation attributes.
-    /// </summary>
-    private static bool DeclaresOperationMethods(INamedTypeSymbol type)
-      => type.GetMembers()
+      var hasOperations = type.GetMembers()
         .OfType<IMethodSymbol>()
         .Any(m => IsCandidateMethod(m) && m.GetAttributes().Any(a => IsOperationAttribute(a.AttributeClass)));
-
-    /// <summary>
-    /// The type itself declares one of the data portal operation mapping
-    /// interfaces, directly or through an interface that extends it.
-    /// </summary>
-    private static bool DeclaresOperationMapping(INamedTypeSymbol type)
-      => type.Interfaces.Any(i => IsOperationMapping(i) || i.AllInterfaces.Any(IsOperationMapping));
-
-    private static bool IsOperationMapping(INamedTypeSymbol @interface)
-      => @interface.ToDisplayString() is OperationMappingName or NamedOperationMappingName;
-
-    /// <summary>
-    /// Every declaration of the type is partial, as are its containing types.
-    /// </summary>
-    private static bool IsPartialAllTheWay(INamedTypeSymbol type, CancellationToken ct)
-    {
-      var references = type.DeclaringSyntaxReferences;
-      return references.Length > 0 && references.All(r => r.GetSyntax(ct) is TypeDeclarationSyntax declaration && IsPartialAllTheWay(declaration));
-    }
-
-    /// <summary>
-    /// Builds the model of a concrete partial class that declares no
-    /// operation methods but inherits a generated data portal operation
-    /// mapping, so the data portal would dispatch through the mapping of a
-    /// base class. That mapping is built for the base class: it cannot name
-    /// criteria that use the base class's type parameters by operation
-    /// name. Generating the subclass's own mapping, built from the methods
-    /// it inherits, keeps such calls in generated code. Returns null for any
-    /// other type, or when the declaration is not the first declaration of
-    /// the type with a base list, so a partial class spread across files
-    /// yields one model.
-    /// </summary>
-    public static OperationTypeModel? GetInheritingType(INamedTypeSymbol type, TypeDeclarationSyntax declaration, Compilation compilation, CancellationToken ct)
-    {
-      if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsRecord || type.BaseType is null)
-        return null;
-      var first = type.DeclaringSyntaxReferences
-        .FirstOrDefault(r => r.GetSyntax(ct) is TypeDeclarationSyntax { BaseList: not null });
-      if (first is null || first.SyntaxTree != declaration.SyntaxTree || first.Span != declaration.Span)
-        return null;
-      if (!IsPartialAllTheWay(type, ct) || !IsInheritingTypeCandidate(type, GetInheritedState(type, compilation, ct), compilation))
-        return null;
-
-      var header = BuildHeader(type, declaration, compilation, ct) with { IsPartial = true };
-      return AddInheritedMethods(new OperationTypeModel(header, new EquatableArray<OperationMethodModel>([])), type, compilation);
-    }
-
-    /// <summary>
-    /// The type is a concrete class, not a record, that declares no
-    /// operation methods and no mapping of its own, and inherits a mapping
-    /// the generator generates for a base class, which it can replace: the
-    /// base class declares no private operation methods, which only the
-    /// base class's mapping can call, since reflection-based dispatch
-    /// ignores private base methods. A mapping a base class declares itself
-    /// is left in place, because it may do more than dispatch. The type
-    /// must also inherit an operation method, or have one the generator does
-    /// not model, so the generated mapping has something to dispatch.
-    /// </summary>
-    private static bool IsInheritingTypeCandidate(INamedTypeSymbol type, InheritedState inherited, Compilation compilation)
-    {
-      if (type.IsAbstract || type.IsRecord || inherited.Mapping != InheritedMappingSource.Generated
-        || DeclaresOperationMethods(type) || DeclaresOperationMapping(type)
-        || DeclaresPrivateOperationMethods(inherited.MappingProvider!))
+      if (!hasOperations)
         return false;
 
-      var unresolved = new List<string>();
-      return GetInheritedMethods(type, compilation, unresolved).Count > 0
-        || unresolved.Count > 0
-        || type.GetMembers().OfType<IMethodSymbol>().Any(m => m.MethodKind == MethodKind.Ordinary && !m.IsStatic && GetOperationKinds(m).Count > 0);
+      return type.DeclaringSyntaxReferences.All(r => r.GetSyntax() is TypeDeclarationSyntax declaration && IsPartialAllTheWay(declaration));
     }
-
-    private static bool DeclaresPrivateOperationMethods(INamedTypeSymbol type)
-      => type.GetMembers().OfType<IMethodSymbol>().Any(m =>
-        m.MethodKind == MethodKind.Ordinary && !m.IsStatic && m.DeclaredAccessibility == Accessibility.Private && GetOperationKinds(m).Count > 0);
 
     internal static bool IsOperationAttribute(INamedTypeSymbol? attributeClass)
     {
@@ -766,8 +739,18 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       return name.EndsWith("Attribute") && OperationKinds.Contains(name.Substring(0, name.Length - "Attribute".Length));
     }
 
-    private static bool HidesInheritedOperationsInterface(INamedTypeSymbol type, Compilation compilation, CancellationToken ct)
-      => GetInheritedState(type, compilation, ct).HasOperationsInterface;
+    private static bool HidesInheritedOperationsInterface(INamedTypeSymbol type, Compilation compilation)
+    {
+      for (var baseType = type.BaseType; baseType is not null && baseType.SpecialType != SpecialType.System_Object; baseType = baseType.BaseType)
+      {
+        var definition = baseType.OriginalDefinition;
+        if (definition.GetTypeMembers(OperationsInterfaceName).Any(t => compilation.IsSymbolAccessibleWithin(t, compilation.Assembly)))
+          return true;
+        if (SymbolEqualityComparer.Default.Equals(definition.ContainingAssembly, compilation.Assembly) && WillGenerateOperationsInterface(definition))
+          return true;
+      }
+      return false;
+    }
 
     /// <summary>
     /// The type declaration containing the node and all of its

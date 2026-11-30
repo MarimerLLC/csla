@@ -3,7 +3,7 @@
 //     Copyright (c) Marimer LLC. All rights reserved.
 //     Website: https://cslanet.com
 // </copyright>
-// <summary>Generated dispatch of null criteria and of subclasses without operation methods</summary>
+// <summary>Generated dispatch of null criteria and of criteria using a type parameter</summary>
 //-----------------------------------------------------------------------
 using System.Runtime.ExceptionServices;
 using Csla.Server;
@@ -14,8 +14,9 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Csla.Test.DataPortal
 {
   /// <summary>
-  /// Generated dispatch handles null criteria and partial subclasses that
-  /// declare no operation methods, so the data portal does not throw
+  /// Generated dispatch handles null criteria, and criteria using a type
+  /// parameter of a base class whose mapping a subclass uses, so the data
+  /// portal does not throw
   /// DataPortalOperationNotSupportedException before falling back to
   /// reflection, and calls the method reflection would select.
   /// </summary>
@@ -115,6 +116,44 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
+    public void SubclassWithoutOperationsFetchesWithTypeParameterCriteriaBetweenOthers()
+    {
+      var portal = _testHost.GetDataPortal<GeneratedDispatchCustomer>();
+
+      portal.Fetch(7, new GeneratedDispatchCriteria<GeneratedDispatchCustomer>(), "name");
+
+      GeneratedDispatchLog.Calls.Should().Equal("AppBase.Fetch(7, criteria, name)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void SubclassWithoutOperationsFetchesWithTypeParameterArrayCriteria()
+    {
+      var portal = _testHost.GetDataPortal<GeneratedDispatchCustomer>();
+
+      // A lone array of a reference type would be taken as the criteria array itself.
+      portal.Fetch("tag", new GeneratedDispatchCriteria<GeneratedDispatchCustomer>[2]);
+
+      GeneratedDispatchLog.Calls.Should().Equal("AppBase.Fetch(tag, 2 criteria)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public void NonPartialSubclassCreatesWithoutFallback()
+    {
+      // A subclass that is not partial, like one whose base class is in
+      // another assembly, has no generated code of its own; the data portal
+      // uses the base class's mapping.
+      var portal = _testHost.GetDataPortal<GeneratedDispatchNonPartialCustomer>();
+
+      portal.Create(new GeneratedDispatchCriteria<GeneratedDispatchNonPartialCustomer>());
+      portal.Fetch(42);
+
+      GeneratedDispatchLog.Calls.Should().Equal("AppBase.Create", "AppBase.Fetch(42)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
     public void SubclassWithoutOperationsFetchesThroughPrivateBaseMethod()
     {
       var portal = _testHost.GetDataPortal<PrivateOpsCustomer>();
@@ -174,12 +213,23 @@ namespace Csla.Test.DataPortal
 
     [Fetch]
     protected void Fetch(int id) => GeneratedDispatchLog.Calls.Add($"AppBase.Fetch({id})");
+
+    [Fetch]
+    protected void Fetch(int id, GeneratedDispatchCriteria<T> criteria, string name)
+      => GeneratedDispatchLog.Calls.Add($"AppBase.Fetch({id}, criteria, {name})");
+
+    [Fetch]
+    protected void Fetch(string tag, GeneratedDispatchCriteria<T>[] items) => GeneratedDispatchLog.Calls.Add($"AppBase.Fetch({tag}, {items.Length} criteria)");
   }
 
-  // Declares no operation methods; without its own generated mapping the
-  // data portal uses the base class's, which cannot dispatch
-  // Create(GeneratedDispatchCriteria<T>) by operation name.
+  // Declares no operation methods, so the data portal uses the base class's
+  // mapping, which computes the operation name of
+  // Create(GeneratedDispatchCriteria<T>) at run time.
   public partial class GeneratedDispatchCustomer : GeneratedDispatchAppBase<GeneratedDispatchCustomer>
+  {
+  }
+
+  public class GeneratedDispatchNonPartialCustomer : GeneratedDispatchAppBase<GeneratedDispatchNonPartialCustomer>
   {
   }
 

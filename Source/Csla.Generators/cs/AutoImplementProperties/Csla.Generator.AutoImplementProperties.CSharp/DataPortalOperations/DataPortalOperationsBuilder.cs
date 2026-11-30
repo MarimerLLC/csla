@@ -106,10 +106,52 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// </summary>
     public static (List<OperationMethodModel> Selected, List<OperationCollision> Collisions)
       SelectNamedDispatchMethods(IEnumerable<OperationMethodModel> methods)
+      => SelectByOperationName(methods.Where(m => m.CanDispatchByName));
+
+    /// <summary>
+    /// Like <see cref="SelectNamedDispatchMethods"/>, for the methods whose
+    /// operation name is computed at run time because their criteria types
+    /// use a type parameter. Methods with the same criteria types share the
+    /// name whatever the type argument, so they are selected the same way.
+    /// A selected method is dropped when, for some type argument, its name
+    /// could equal that of another method of the type with other criteria
+    /// types (for example Fetch(MyCriteria&lt;T&gt;) and
+    /// Fetch(MyCriteria&lt;int&gt;) when T is int), so the call is left to
+    /// reflection-based dispatch.
+    /// </summary>
+    private static List<OperationMethodModel> SelectRuntimeNamedDispatchMethods(IReadOnlyList<OperationMethodModel> methods)
+    {
+      var (selected, _) = SelectByOperationName(methods.Where(m => m.CanDispatchByRuntimeName));
+      return selected
+        .Where(m => !methods.Any(other => other.OperationName != m.OperationName && CouldShareOperationName(m, other)))
+        .ToList();
+    }
+
+    /// <summary>
+    /// For some type argument the two methods could have the same operation
+    /// name. Equal names start with both known prefixes and end with both
+    /// known suffixes, so one prefix must start the other and one suffix must
+    /// end the other. Comparing the whole name, not each criteria type key,
+    /// keeps this sound when a key contains an underscore.
+    /// </summary>
+    private static bool CouldShareOperationName(OperationMethodModel method, OperationMethodModel other)
+    {
+      var otherIsConstant = !other.CriteriaParameters.Any(p => p.ContainsTypeParameter);
+      var (otherPrefix, otherSuffix) = otherIsConstant
+        ? (other.OperationName, other.OperationName)
+        : (other.OperationNamePrefix, other.OperationNameSuffix);
+      return (otherPrefix.StartsWith(method.OperationNamePrefix, StringComparison.Ordinal)
+          || method.OperationNamePrefix.StartsWith(otherPrefix, StringComparison.Ordinal))
+        && (otherSuffix.EndsWith(method.OperationNameSuffix, StringComparison.Ordinal)
+          || method.OperationNameSuffix.EndsWith(otherSuffix, StringComparison.Ordinal));
+    }
+
+    private static (List<OperationMethodModel> Selected, List<OperationCollision> Collisions)
+      SelectByOperationName(IEnumerable<OperationMethodModel> methods)
     {
       var selected = new List<OperationMethodModel>();
       var collisions = new List<OperationCollision>();
-      foreach (var group in methods.Where(m => m.CanDispatchByName).GroupBy(m => m.OperationName))
+      foreach (var group in methods.GroupBy(m => m.OperationName))
       {
         var ordered = group.ToList();
         var winner = ordered[0];
@@ -463,12 +505,17 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       var selected = SelectNamedDispatchMethods(model.Methods).Selected
         .Where(m => m.CanCall && !model.UnresolvedKinds.Contains(m.Kind))
         .ToList();
+      var runtimeNamed = SelectRuntimeNamedDispatchMethods(model.Methods)
+        .Where(m => m.CanCall && !model.UnresolvedKinds.Contains(m.Kind))
+        .ToList();
+      if (selected.Count > 0 || runtimeNamed.Count > 0)
+        writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
+
+      var candidateIndex = 0;
       if (selected.Count > 0)
       {
-        writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
         writer.WriteLine("switch (operationName)");
         OpenBlock(writer);
-        var candidateIndex = 0;
         foreach (var method in selected)
         {
           writer.WriteLine($"case \"{method.OperationName}\":");
@@ -477,6 +524,17 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
           writer.WriteLine("break;");
           writer.Indent--;
         }
+        CloseBlock(writer);
+      }
+
+      // Criteria types that use a type parameter give an operation name
+      // that depends on the type argument, so it is computed at run time.
+      // No other method of the type can have that name.
+      foreach (var method in runtimeNamed)
+      {
+        writer.WriteLine($"if (operationName == {method.RuntimeOperationNameExpression})");
+        OpenBlock(writer);
+        AppendDispatch(writer, method, memberNames[method], candidateIndex++, byName: true, requireExactTypes: false);
         CloseBlock(writer);
       }
 

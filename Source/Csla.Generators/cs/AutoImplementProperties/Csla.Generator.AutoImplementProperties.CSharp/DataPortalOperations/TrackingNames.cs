@@ -25,12 +25,6 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// <summary>Per-type models for operations generation.</summary>
     public const string OperationTypes = nameof(OperationTypes);
 
-    /// <summary>
-    /// Per-type models for partial subclasses that declare no operation
-    /// methods but inherit a data portal operation mapping.
-    /// </summary>
-    public const string InheritingOperationTypes = nameof(InheritingOperationTypes);
-
     /// <summary>Build options for extension generation.</summary>
     public const string ExtensionOptions = nameof(ExtensionOptions);
 

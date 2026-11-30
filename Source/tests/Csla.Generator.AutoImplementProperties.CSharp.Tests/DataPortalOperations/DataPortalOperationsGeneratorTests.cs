@@ -1094,7 +1094,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
       await TestHelperVerify(source);
     }
 
-    [TestMethod(DisplayName = "Partial subclass without operation methods gets its own dispatch for inherited methods")]
+    [TestMethod(DisplayName = "Criteria using a type parameter are dispatched by a name computed at run time, so a subclass without operation methods needs no code")]
     public async Task SubclassWithoutOperations()
     {
       var source = """
@@ -1123,44 +1123,63 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
       await TestHelperVerify(source);
     }
 
-    [TestMethod(DisplayName = "Partial subclass declared across files without operation methods yields one file")]
-    public async Task SubclassWithoutOperationsAcrossFiles()
+    [TestMethod(DisplayName = "Operation names computed at run time for type parameter criteria in any position, unless another method could share the name")]
+    public async Task TypeParameterCriteriaNames()
     {
-      var source1 = """
+      var source = """
         using Csla;
+        using System.Collections.Generic;
 
         namespace TestApp
         {
+          public class MyCriteria<T> { }
+
           public partial class AppBase<T> : Csla.BusinessBase<T>
             where T : AppBase<T>
           {
+            // Dispatched by runtime names: the names always differ from each
+            // other (they end in "_Int32" and "_String") and from Create(int)'s.
+            [Create]
+            protected void Create(MyCriteria<T> criteria, int id) { }
+
+            [Create]
+            protected void Create(MyCriteria<T> criteria, string name) { }
+
+            [Create]
+            protected void Create(int id) { }
+
+            // Left to reflection: Fetch(MyCriteria<int>) has the same name when T is int.
             [Fetch]
-            protected void Fetch(string name) { }
-          }
+            protected void Fetch(MyCriteria<T> criteria) { }
 
-          public partial class Customer
-          {
-            public void DoSomething() { }
+            [Fetch]
+            protected void Fetch(MyCriteria<int> criteria) { }
+
+            // Type parameter criteria between constant ones.
+            [Fetch]
+            protected void Fetch(int id, MyCriteria<T> criteria, string name) { }
+
+            // Execute(T) is left to reflection: its name, "Execute__" followed
+            // by the key of T, could be Execute(MyCriteria<int>)'s (the check
+            // does not use the constraints on T).
+            [Execute]
+            protected void Execute(T item) { }
+
+            [Execute]
+            protected void Execute(MyCriteria<int> criteria) { }
+
+            // Left to reflection: typeof cannot name a type using dynamic.
+            [Delete]
+            protected void Delete(Dictionary<T, dynamic> items) { }
+
+            // Dispatched by a runtime name: it starts differently from the one above.
+            [Delete]
+            protected void Delete(MyCriteria<T>[] items) { }
           }
         }
         """;
 
-      var source2 = """
-        namespace TestApp
-        {
-          public partial class Customer : AppBase<Customer>, System.IDisposable
-          {
-            public void Dispose() { }
-          }
-
-          public partial class Customer : System.ICloneable
-          {
-            public object Clone() => this;
-          }
-        }
-        """;
-
-      await TestHelperVerify(source1, source2);
+      await TestHelperVerify(source);
     }
 
     [TestMethod(DisplayName = "Non-partial subclass without operation methods generates nothing")]
@@ -1447,30 +1466,6 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
             [Fetch]
             [FetchChild]
             private async Task Fetch(int id, [Inject] IDal dal) { await Task.CompletedTask; }
-          }
-        }
-        """;
-
-      StageCachingTester.VerifyStageCaching<IncrementalDataPortalOperationsGenerator>(source, typeof(TrackingNames));
-    }
-
-    [TestMethod(DisplayName = "Pipeline stages for subclasses without operation methods are cached when the compilation does not change")]
-    public void StageCachingSubclassWithoutOperations()
-    {
-      var source = """
-        using Csla;
-
-        namespace TestApp
-        {
-          public partial class AppBase<T> : Csla.BusinessBase<T>
-            where T : AppBase<T>
-          {
-            [Fetch]
-            protected void Fetch(int id) { }
-          }
-
-          public partial class Customer : AppBase<Customer>
-          {
           }
         }
         """;

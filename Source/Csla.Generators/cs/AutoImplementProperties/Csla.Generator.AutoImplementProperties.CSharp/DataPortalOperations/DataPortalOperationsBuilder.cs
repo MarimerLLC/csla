@@ -234,7 +234,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         // called by reflection-based dispatch when no other method matches;
         // it is dispatched only when it is the only method of its kind.
         if (all.Count == 1 && all[0].TakesCriteriaArray && all[0].Parameters[0].IsParams && all[0].CanCall)
-          methods.Add(new CriteriaDispatch(all[0], RequireExactTypes: false, [], []));
+          methods.Add(new CriteriaDispatch(all[0], RequireExactTypes: false, [], [], AcceptsNulls: false));
 
         if (methods.Count > 0)
           byKind.Add((kind, methods));
@@ -251,7 +251,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         isFirst = false;
         OpenBlock(writer);
         foreach (var dispatch in methods)
-          AppendDispatch(writer, dispatch.Method, memberNames[dispatch.Method], candidateIndex++, byName: false, dispatch.RequireExactTypes, dispatch.Excluding, dispatch.ExcludingUnlessExact);
+          AppendDispatch(writer, dispatch.Method, memberNames[dispatch.Method], candidateIndex++, byName: false, dispatch.RequireExactTypes, dispatch.Excluding, dispatch.ExcludingUnlessExact, dispatch.AcceptsNulls);
         CloseBlock(writer);
       }
 
@@ -264,10 +264,12 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// reflection-based dispatch when the criteria match a method in
     /// <see cref="Excluding"/>, or match a method in
     /// <see cref="ExcludingUnlessExact"/> without matching this method's
-    /// criteria types exactly.
+    /// criteria types exactly. When <see cref="AcceptsNulls"/> is true, null
+    /// criteria values are passed to the method's reference type and
+    /// <see cref="Nullable{T}"/> parameters.
     /// </summary>
     private sealed record CriteriaDispatch(OperationMethodModel Method, bool RequireExactTypes,
-      IReadOnlyList<OperationMethodModel> Excluding, IReadOnlyList<OperationMethodModel> ExcludingUnlessExact);
+      IReadOnlyList<OperationMethodModel> Excluding, IReadOnlyList<OperationMethodModel> ExcludingUnlessExact, bool AcceptsNulls);
 
     /// <summary>
     /// Decides when generated dispatch can call a method for the criteria
@@ -325,8 +327,56 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         }
       }
 
-      return new CriteriaDispatch(method, requireExactTypes, excluding, requireExactTypes ? [] : excludingUnlessExact);
+      excludingUnlessExact = requireExactTypes ? [] : excludingUnlessExact;
+
+      // A method whose criteria are null-disjoint from every competitor
+      // never competes with another method, so it has no type checks that
+      // need the pattern variables a null value would not bind.
+      var acceptsNulls = AcceptsNullCriteria(method, all)
+        && !requireExactTypes && excluding.Count == 0 && excludingUnlessExact.Count == 0;
+
+      return new CriteriaDispatch(method, requireExactTypes, excluding, excludingUnlessExact, acceptsNulls);
     }
+
+    /// <summary>
+    /// Reflection-based dispatch matches a null criteria value to an object,
+    /// class, interface, array or <see cref="Nullable{T}"/> parameter, with
+    /// scores that differ from those for non-null values (null scores 2 for
+    /// object and 1 for string, so Fetch(object) wins over Fetch(string)).
+    /// Generated dispatch passes null to the method only when no criteria,
+    /// null or not, can match both the method and any other method of the
+    /// kind with the same criteria count: at some position the parameter
+    /// types cannot share a value and they do not both accept null. Then the
+    /// method is the only one reflection could select. Methods with the same
+    /// criteria types tie on criteria scores and are chosen by
+    /// <see cref="SelectNamedDispatchMethods"/>.
+    /// </summary>
+    private static bool AcceptsNullCriteria(OperationMethodModel method, List<OperationMethodModel> all)
+    {
+      if (!method.CriteriaParameters.Any(p => p.AcceptsNull))
+        return false;
+
+      foreach (var other in all)
+      {
+        if (ReferenceEquals(other, method) || other.CriteriaCount != method.CriteriaCount || HasSameCriteriaTypes(other, method))
+          continue;
+
+        var isNullDisjoint = other.CriteriaParameters.Zip(method.CriteriaParameters,
+          (o, m) => !CanOverlap(o, m) && !(MayMatchNull(o) && m.AcceptsNull)).Any(d => d);
+        if (!isNullDisjoint)
+          return false;
+      }
+      return true;
+    }
+
+    /// <summary>
+    /// Reflection-based dispatch may match a null value to the parameter. A
+    /// type parameter may be a reference type at run time, and reflection
+    /// matches null to ref, out and in parameters of any type.
+    /// </summary>
+    private static bool MayMatchNull(OperationParameterModel parameter)
+      => parameter.AcceptsNull || parameter.RefKindPrefix.Length > 0
+        || parameter.Category is CriteriaTypeCategory.Unknown or CriteriaTypeCategory.TypeParameter;
 
     private static int MinScore(OperationMethodModel method)
       => method.CriteriaParameters.Sum(p => p.IsNullableValueType ? 2 : p.IsExactTypeMatch ? 3 : IsObject(p) ? 1 : 2)
@@ -435,7 +485,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     }
 
     private static void AppendDispatch(IndentedTextWriter writer, OperationMethodModel method, string memberName, int candidateIndex, bool byName, bool requireExactTypes,
-      IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null)
+      IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null, bool acceptsNulls = false)
     {
       var criteria = method.CriteriaParameters.ToList();
       var conditions = new List<string>();
@@ -454,7 +504,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var parameter = criteria[i];
           var variable = CriteriaVariable(candidateIndex, i);
-          if (byName && parameter.AcceptsNull)
+          if ((byName || acceptsNulls) && parameter.AcceptsNull)
           {
             conditions.Add($"(criteria[{i}] is null || criteria[{i}] is {parameter.PatternTypeDisplay})");
           }
@@ -512,7 +562,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var i = criteriaIndex++;
           string argument;
-          if (byName && parameter.AcceptsNull)
+          if ((byName || acceptsNulls) && parameter.AcceptsNull)
           {
             argument = parameter.IsNullableValueType
               ? $"({parameter.TypeDisplay})criteria[{i}]"

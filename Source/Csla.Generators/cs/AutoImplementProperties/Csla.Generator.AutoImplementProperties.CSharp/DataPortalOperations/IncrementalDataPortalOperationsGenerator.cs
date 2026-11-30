@@ -10,6 +10,7 @@ using System.Collections.Immutable;
 using System.Text;
 using Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations.Models;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 
@@ -20,7 +21,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
   /// data portal operation methods, generates a nested internal
   /// <c>IDataPortalOperations</c> interface naming each operation method and,
   /// for concrete classes, implementations of <c>IDataPortalOperationMapping</c>
-  /// and <c>IDataPortalOperationNamedMapping</c>.
+  /// and <c>IDataPortalOperationNamedMapping</c>. A concrete partial class
+  /// that declares no operation methods but inherits such a mapping gets
+  /// its own, built from the operation methods it inherits.
   /// </summary>
   [Generator(LanguageNames.CSharp)]
   public class IncrementalDataPortalOperationsGenerator : IIncrementalGenerator
@@ -34,13 +37,29 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         .WithTrackingName(TrackingNames.OperationTypes);
 
       // Diagnostics for these types are reported by DataPortalOperationsAnalyzer.
-      context.RegisterSourceOutput(types, static (spc, model) =>
-      {
-        spc.AddSource(
-          $"{model.Type.HintName}.DataPortalOperations.g.cs",
-          SourceText.From(DataPortalOperationsBuilder.Build(model), Encoding.UTF8));
-      });
+      context.RegisterSourceOutput(types, static (spc, model) => AddSource(spc, model));
+
+      // Partial subclasses that declare no operation methods but would
+      // otherwise dispatch through the mapping of a base class. They are
+      // not part of GetOperationTypes, which also drives extension
+      // generation for declared operation methods.
+      var inheritingTypes = context.SyntaxProvider.CreateSyntaxProvider(
+          predicate: static (node, _) => node is ClassDeclarationSyntax { BaseList: not null } declaration
+            && declaration.Modifiers.Any(SyntaxKind.PartialKeyword),
+          transform: static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol(ctx.Node, ct) is INamedTypeSymbol type
+            ? OperationDiscovery.GetInheritingType(type, (ClassDeclarationSyntax)ctx.Node, ctx.SemanticModel.Compilation, ct)
+            : null)
+        .Where(static m => m is not null)
+        .Select(static (m, _) => m!)
+        .WithTrackingName(TrackingNames.InheritingOperationTypes);
+
+      context.RegisterSourceOutput(inheritingTypes, static (spc, model) => AddSource(spc, model));
     }
+
+    private static void AddSource(SourceProductionContext context, OperationTypeModel model)
+      => context.AddSource(
+        $"{model.Type.HintName}.DataPortalOperations.g.cs",
+        SourceText.From(DataPortalOperationsBuilder.Build(model), Encoding.UTF8));
 
     /// <summary>
     /// Discovers every type declaring data portal operation methods, grouped

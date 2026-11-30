@@ -47,11 +47,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 2 } && criteria[0] is int __c1p0 && criteria[1] is string __c1p1)
+        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is int) && (criteria[1] is null || criteria[1] is string))
         {
           try
           {
-            __operations.Fetch__Nullable_1_Int32_String(__c1p0, __c1p1);
+            __operations.Fetch__Nullable_1_Int32_String((int?)criteria[0], (string?)criteria[1]!);
           }
           catch (global::System.Exception __ex)
           {

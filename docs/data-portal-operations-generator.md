@@ -76,6 +76,27 @@ The generated code for `Customer` calls `Create`, `InsertChild` and `Update` dir
 * An override is called virtually, even when it does not repeat the operation attribute.
 * If the class declares a member with the same name as an inherited operation method, the generated code calls the inherited method through `base`.
 * When several methods could take the criteria, the generated code uses the scores of reflection-based dispatch: 3 per criteria value of the exact parameter type, 2 for an assignable type and 1 for `object`, less one per level of inheritance, plus one per injected parameter. It calls a method only when no other method could tie or outscore it for those criteria, and otherwise leaves the call to reflection.
+* A `null` criteria value is passed to a reference type or `Nullable<T>` parameter when no other method of the same operation with the same number of criteria could take those criteria, `null` or not. For example, with `Fetch(int id, string name)` and `Fetch(Guid id, string name)` a `null` name is dispatched by the generated code, but with `Fetch(string name)` and `Fetch(object key)` a `null` is left to reflection, which scores `null` higher for `object` than for `string`.
+
+### Subclasses without operation methods
+
+A concrete `partial` class that declares no operation methods also gets generated dispatch when a base class has a data portal operation mapping, generated or hand-written. Otherwise the data portal would use the base class's mapping, which is built for the base class: it cannot dispatch criteria that use the base class's type parameters by name, such as `Create(MyCriteria<T>)`, and leaves those calls to reflection.
+
+```csharp
+public partial class AppBase<T> : BusinessBase<T>
+  where T : AppBase<T>
+{
+  [Create, RunLocal]
+  protected virtual void Create(MyCriteria<T> criteria) { }
+}
+
+// Gets its own dispatch, which calls Create(MyCriteria<Customer>) by name
+public partial class Customer : AppBase<Customer>
+{
+}
+```
+
+Make such subclasses `partial`. A class that is not `partial` keeps using the base class's mapping. When the base class has a hand-written mapping, the generated mapping of a `partial` subclass replaces it for that subclass, as it does for a subclass that declares operation methods.
 
 The generated code cannot call some methods, but still takes them into account when it chooses between methods, and reflection-based dispatch calls them as before:
 

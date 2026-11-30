@@ -59,12 +59,12 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is string __c2p0)
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is string))
         {
           global::Csla.Server.DataPortalOperationHelper.ThrowIfAsyncMethodOnSyncClient(this, isSync, serviceProvider, "Fetch");
           try
           {
-            await __operations.Fetch__String(__c2p0).ConfigureAwait(false);
+            await __operations.Fetch__String((string)criteria[0]!).ConfigureAwait(false);
           }
           catch (global::System.Exception __ex)
           {

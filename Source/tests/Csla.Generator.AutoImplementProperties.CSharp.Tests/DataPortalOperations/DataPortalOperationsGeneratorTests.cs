@@ -1002,6 +1002,275 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
       await TestHelperVerify(source);
     }
 
+    [TestMethod(DisplayName = "Null criteria are dispatched when only one method can take them")]
+    public async Task NullCriteriaSingleMethod()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public interface IParent { }
+
+          public partial class LineItem : Csla.BusinessBase<LineItem>
+          {
+            [CreateChild]
+            private void CreateChild(IParent parent, object sibling) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria are left to reflection when another method can take them")]
+    public async Task NullCriteriaWithOverlappingCompetitor()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(string name) { }
+
+            [Fetch]
+            private void Fetch(object key) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria are dispatched when methods differ at a value type position")]
+    public async Task NullCriteriaDisjointAtValuePosition()
+    {
+      var source = """
+        using Csla;
+        using System;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(int id, string name) { }
+
+            [Fetch]
+            private void Fetch(Guid id, string name) { }
+
+            [Fetch]
+            private void Fetch(string name, string region) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria for nullable value type and in parameters")]
+    public async Task NullableValueTypeAndInCriteria()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(int? id, in string name) { }
+
+            [Create]
+            private void Create(in int? id) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Partial subclass without operation methods gets its own dispatch for inherited methods")]
+    public async Task SubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public class MyCriteria<T> { }
+
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Create, RunLocal]
+            protected virtual void Create(MyCriteria<T> criteria) { }
+
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Partial subclass declared across files without operation methods yields one file")]
+    public async Task SubclassWithoutOperationsAcrossFiles()
+    {
+      var source1 = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(string name) { }
+          }
+
+          public partial class Customer
+          {
+            public void DoSomething() { }
+          }
+        }
+        """;
+
+      var source2 = """
+        namespace TestApp
+        {
+          public partial class Customer : AppBase<Customer>, System.IDisposable
+          {
+            public void Dispose() { }
+          }
+
+          public partial class Customer : System.ICloneable
+          {
+            public object Clone() => this;
+          }
+        }
+        """;
+
+      await TestHelperVerify(source1, source2);
+    }
+
+    [TestMethod(DisplayName = "Non-partial subclass without operation methods generates nothing")]
+    public async Task NonPartialSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Abstract subclass without operation methods generates nothing")]
+    public async Task AbstractSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public abstract partial class CustomerBase<T> : AppBase<T>
+            where T : CustomerBase<T>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass without operation methods of a base without a mapping generates nothing")]
+    public async Task SubclassOfBaseWithoutMapping()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public abstract partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass of a hand-written mapping gets dispatch, and its subclass hides its operations interface")]
+    public async Task SubclassOfHandWrittenMapping()
+    {
+      var source = """
+        using Csla;
+        using System;
+        using System.Threading.Tasks;
+
+        namespace TestApp
+        {
+          public class MappedBase<T> : Csla.BusinessBase<T>, Csla.Server.IDataPortalOperationMapping
+            where T : MappedBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+
+            Task Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(Type operationType, bool isSync, object?[]? criteria, IServiceProvider serviceProvider)
+              => throw new Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
+          }
+
+          public partial class Customer<T> : MappedBase<T>
+            where T : Customer<T>
+          {
+          }
+
+          public partial class PreferredCustomer : Customer<PreferredCustomer>
+          {
+            [Fetch]
+            private void Fetch(string name) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
     [TestMethod(DisplayName = "Non-partial class generates nothing")]
     public async Task NonPartialClass()
     {
@@ -1086,6 +1355,30 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
             [Fetch]
             [FetchChild]
             private async Task Fetch(int id, [Inject] IDal dal) { await Task.CompletedTask; }
+          }
+        }
+        """;
+
+      StageCachingTester.VerifyStageCaching<IncrementalDataPortalOperationsGenerator>(source, typeof(TrackingNames));
+    }
+
+    [TestMethod(DisplayName = "Pipeline stages for subclasses without operation methods are cached when the compilation does not change")]
+    public void StageCachingSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
           }
         }
         """;

@@ -33,11 +33,11 @@ namespace TestApp
       var __operations = (IDataPortalOperations)this;
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<global::TestApp.Customer> __c0p0)
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<global::TestApp.Customer>))
         {
           try
           {
-            __operations.Create__MyCriteria_1_Customer(__c0p0);
+            __operations.Create__MyCriteria_1_Customer((global::TestApp.MyCriteria<global::TestApp.Customer>)criteria[0]!);
           }
           catch (global::System.Exception __ex)
           {

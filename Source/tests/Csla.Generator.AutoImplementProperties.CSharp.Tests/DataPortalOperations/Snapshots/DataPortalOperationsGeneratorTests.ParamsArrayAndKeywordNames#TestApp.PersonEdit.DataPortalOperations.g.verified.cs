@@ -29,11 +29,11 @@ namespace TestApp
       var __operations = (IDataPortalOperations)this;
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 2 } && criteria[0] is int __c0p0 && criteria[1] is string __c0p1)
+        if (criteria is { Length: 2 } && criteria[0] is int __c0p0 && (criteria[1] is null || criteria[1] is string))
         {
           try
           {
-            __operations.Create__Int32_String(__c0p0, __c0p1);
+            __operations.Create__Int32_String(__c0p0, (string)criteria[1]!);
           }
           catch (global::System.Exception __ex)
           {

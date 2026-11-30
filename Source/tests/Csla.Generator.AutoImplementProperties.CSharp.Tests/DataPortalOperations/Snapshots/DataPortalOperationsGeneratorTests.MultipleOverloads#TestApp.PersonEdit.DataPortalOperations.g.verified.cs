@@ -29,11 +29,11 @@ namespace TestApp
       var __operations = (IDataPortalOperations)this;
       if (operationType == typeof(global::Csla.FetchAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is string __c0p0)
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is string))
         {
           try
           {
-            __operations.Fetch__String(__c0p0);
+            __operations.Fetch__String((string)criteria[0]!);
           }
           catch (global::System.Exception __ex)
           {

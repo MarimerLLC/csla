@@ -113,6 +113,19 @@ namespace Csla.Test.DataPortal
       GeneratedDispatchLog.Calls.Should().Equal("AppBase.Fetch(42)");
       _notSupportedCount.Should().Be(0);
     }
+
+    [TestMethod]
+    public void SubclassWithoutOperationsFetchesThroughPrivateBaseMethod()
+    {
+      var portal = _testHost.GetDataPortal<PrivateOpsCustomer>();
+
+      // Only the base class's generated mapping can call its private
+      // method; reflection-based dispatch ignores private base methods.
+      portal.Fetch(5);
+
+      GeneratedDispatchLog.Calls.Should().Equal("PrivateOpsBase.Fetch(5)");
+      _notSupportedCount.Should().Be(0);
+    }
   }
 
   internal static class GeneratedDispatchLog
@@ -167,6 +180,18 @@ namespace Csla.Test.DataPortal
   // data portal uses the base class's, which cannot dispatch
   // Create(GeneratedDispatchCriteria<T>) by operation name.
   public partial class GeneratedDispatchCustomer : GeneratedDispatchAppBase<GeneratedDispatchCustomer>
+  {
+  }
+
+  public partial class PrivateOpsBase<T> : BusinessBase<T>
+    where T : PrivateOpsBase<T>
+  {
+    [Fetch]
+    private void Fetch(int id) => GeneratedDispatchLog.Calls.Add($"PrivateOpsBase.Fetch({id})");
+  }
+
+  // Keeps using the base class's mapping, which can call the private Fetch.
+  public partial class PrivateOpsCustomer : PrivateOpsBase<PrivateOpsCustomer>
   {
   }
 }

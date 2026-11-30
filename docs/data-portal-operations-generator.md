@@ -80,7 +80,7 @@ The generated code for `Customer` calls `Create`, `InsertChild` and `Update` dir
 
 ### Subclasses without operation methods
 
-A concrete `partial` class that declares no operation methods also gets generated dispatch when a base class has a data portal operation mapping, generated or hand-written. Otherwise the data portal would use the base class's mapping, which is built for the base class: it cannot dispatch criteria that use the base class's type parameters by name, such as `Create(MyCriteria<T>)`, and leaves those calls to reflection.
+A concrete `partial` class that declares no operation methods also gets generated dispatch when it inherits a mapping the generator generates for a concrete base class in the same project. Otherwise the data portal would use the base class's mapping, which is built for the base class: it cannot dispatch criteria that use the base class's type parameters by name, such as `Create(MyCriteria<T>)`, and leaves those calls to reflection.
 
 ```csharp
 public partial class AppBase<T> : BusinessBase<T>
@@ -96,7 +96,11 @@ public partial class Customer : AppBase<Customer>
 }
 ```
 
-Make such subclasses `partial`. A class that is not `partial` keeps using the base class's mapping. When the base class has a hand-written mapping, the generated mapping of a `partial` subclass replaces it for that subclass, as it does for a subclass that declares operation methods.
+Make such subclasses `partial`. The subclass keeps using the base class's mapping when:
+
+* it is not `partial`, or is a record;
+* the base class declares a private operation method, which only the base class's generated code can call;
+* the base class implements a mapping interface itself (a hand-written mapping), or is in another assembly.
 
 The generated code cannot call some methods, but still takes them into account when it chooses between methods, and reflection-based dispatch calls them as before:
 

@@ -4,6 +4,7 @@
 //     Website: https://cslanet.com
 // </copyright>
 //-----------------------------------------------------------------------
+using AwesomeAssertions;
 using Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations;
 
 namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperations
@@ -1235,7 +1236,98 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
       await TestHelperVerify(source);
     }
 
-    [TestMethod(DisplayName = "Subclass of a hand-written mapping gets dispatch, and its subclass hides its operations interface")]
+    [TestMethod(DisplayName = "Subclass without operation methods of a base declaring private operation methods generates nothing")]
+    public async Task SubclassOfBaseWithPrivateOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public class MyCriteria<T> { }
+
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Create, RunLocal]
+            protected virtual void Create(MyCriteria<T> criteria) { }
+
+            [Fetch]
+            private void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Deep hierarchy of partial classes is analyzed once per class")]
+    public void DeepHierarchy()
+    {
+      // Each class examined its base classes again for every class below
+      // it, which took time exponential in the depth of the hierarchy.
+      var builder = new System.Text.StringBuilder();
+      builder.AppendLine("using Csla;");
+      builder.AppendLine("namespace TestApp");
+      builder.AppendLine("{");
+      builder.AppendLine("  public partial class Level0 : Csla.BusinessBase<Level0>");
+      builder.AppendLine("  {");
+      builder.AppendLine("    [Fetch]");
+      builder.AppendLine("    private void Fetch(int id) { }");
+      builder.AppendLine("  }");
+      for (var i = 1; i <= 40; i++)
+        builder.AppendLine($"  public partial class Level{i} : Level{i - 1} {{ }}");
+      builder.AppendLine("  public partial class Plain0 { }");
+      for (var i = 1; i <= 40; i++)
+        builder.AppendLine($"  public partial class Plain{i} : Plain{i - 1} {{ }}");
+      builder.AppendLine("}");
+
+      var (driver, compilation) = DataPortalOperationsTestHelper<IncrementalDataPortalOperationsGenerator>.Setup(builder.ToString());
+      var result = driver.RunGenerators(compilation).GetRunResult();
+
+      result.Diagnostics.Should().BeEmpty();
+      result.GeneratedTrees.Select(t => System.IO.Path.GetFileName(t.FilePath))
+        .Should().Equal("TestApp.Level0.DataPortalOperations.g.cs");
+    }
+
+    [TestMethod(DisplayName = "Record subclass without operation methods generates nothing, so its subclass does not hide an operations interface")]
+    public async Task RecordSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+        using System;
+        using System.Threading.Tasks;
+
+        namespace TestApp
+        {
+          public partial record MappedRecordBase : Csla.Server.IDataPortalOperationMapping
+          {
+            Task Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(Type operationType, bool isSync, object?[]? criteria, IServiceProvider serviceProvider)
+              => throw new Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
+          }
+
+          public partial record Mid : MappedRecordBase
+          {
+            [Fetch]
+            private void Fetch<T>(T id) { }
+          }
+
+          public partial record Leaf : Mid
+          {
+            [Fetch]
+            private void Fetch(string name) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass without operation methods keeps a hand-written base mapping, and its subclass does not hide an operations interface")]
     public async Task SubclassOfHandWrittenMapping()
     {
       var source = """

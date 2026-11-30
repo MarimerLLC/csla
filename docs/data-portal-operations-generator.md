@@ -38,6 +38,7 @@ For each `partial` class, the generator adds:
 
 * An internal nested `IDataPortalOperations` interface with a member for each operation method, implemented explicitly by the class. This makes `private` operation methods visible to IDEs, analyzers and the trimmer as used code.
 * For concrete classes, implementations of `Csla.Server.IDataPortalOperationMapping` and `Csla.Server.IDataPortalOperationNamedMapping`. The data portal calls these to invoke the operation methods.
+* For concrete classes, an implementation of `Csla.Server.IDataPortalOperationMappingScope`, which tells the data portal whether the generated code knows all operation methods of an object (see [Subclasses that aren't partial](#subclasses-that-arent-partial)).
 
 The data portal dispatches an operation in this order:
 
@@ -78,6 +79,12 @@ The generated code for `Customer` calls `Create`, `InsertChild` and `Update` dir
 * When several methods could take the criteria, the generated code uses the scores of reflection-based dispatch: 3 per criteria value of the exact parameter type, 2 for an assignable type and 1 for `object`, less one per level of inheritance, plus one per injected parameter. It calls a method only when no other method could tie or outscore it for those criteria, and otherwise leaves the call to reflection.
 * A `null` criteria value is passed to a reference type or `Nullable<T>` parameter when no other method of the same operation with the same number of criteria could take those criteria, `null` or not. For example, with `Fetch(int id, string name)` and `Fetch(Guid id, string name)` a `null` name is dispatched by the generated code, but with `Fetch(string name)` and `Fetch(object key)` a `null` is left to reflection, which scores `null` higher for `object` than for `string`.
 
+### Subclasses that aren't partial
+
+A subclass that isn't `partial` has no generated code of its own and uses its base class's. When the subclass declares no operation methods, the base class's code knows all of them and dispatches its calls.
+
+A subclass that declares operation methods of its own needs its own generated code, so make it `partial`. The base class's code doesn't know the subclass's methods, which reflection may prefer for any call, for example a `new` method with the same signature as a base class method. So the data portal doesn't use the base class's code for such a subclass, and dispatches all of its calls through reflection. An `override` of one of the base class's operation methods doesn't count as a method of its own: the base class's code calls the virtual method, which runs the override, so a subclass whose only operation methods are overrides is dispatched by the base class's code.
+
 ### Criteria that use a type parameter
 
 When the criteria types of a generic base class's operation method use its type parameter, such as `Create(MyCriteria<T>)`, the operation name depends on the type argument (`Create__MyCriteria_1_Customer` for `Customer`). The generated code of the base class computes such names at run time, so a subclass that declares no operation methods is dispatched by name through the base class's code. This works whether or not the subclass is `partial`, and when the base class is in another assembly.
@@ -98,9 +105,6 @@ public class Customer : AppBase<Customer>
 ```
 
 A method is left to reflection when another operation method of the class could have the same name for some type argument, for example `Fetch(MyCriteria<T>)` next to `Fetch(MyCriteria<int>)`, or `Fetch(T)` next to any other `Fetch` that takes criteria. The check does not use the constraints on `T`. Criteria types that use both a type parameter and `dynamic` are also left to reflection. A method that takes no criteria, such as `Create()`, or other criteria types, such as `Create(int id)`, doesn't keep `Create(MyCriteria<T>)` from being dispatched by name.
-
-A subclass that declares operation methods of its own needs its own generated code, so make it `partial`. A subclass that isn't `partial` uses the base class's generated code, which doesn't know the subclass's methods. For such a subclass the base class's code leaves calls with `null` criteria values and calls to these run-time named methods to reflection, which may choose one of the subclass's methods instead. An `override` of one of the base class's operation methods doesn't count as a method of its own: the base class's code calls the virtual method, which runs the override, so a subclass whose only operation methods are overrides is dispatched by the base class's code.
-
 The generated code cannot call some methods, but still takes them into account when it chooses between methods, and reflection-based dispatch calls them as before:
 
 * An inherited method hidden by another member with the same name in an intermediate base class.

@@ -96,8 +96,8 @@ namespace Csla.Server
     /// an override of an operation method. A subclass that declares operation
     /// methods but has no generated mapping of its own (it is not partial)
     /// uses the mapping of its base class, which cannot take those methods
-    /// into account. Generated code then leaves the calls it could get wrong
-    /// to reflection-based dispatch. Overrides need no such care: the mapping
+    /// into account, so the data portal then uses reflection-based dispatch
+    /// for all of its calls (see <see cref="IDataPortalOperationMappingScope"/>). Overrides need no such care: the mapping
     /// calls the overridden method virtually, which runs the override.
     /// </summary>
     /// <param name="mappingType">Type whose generated code implements the mapping.</param>

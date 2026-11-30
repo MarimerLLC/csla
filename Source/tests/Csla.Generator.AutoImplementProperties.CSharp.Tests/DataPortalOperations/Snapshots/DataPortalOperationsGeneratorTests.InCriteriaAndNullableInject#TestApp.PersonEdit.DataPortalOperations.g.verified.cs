@@ -5,7 +5,7 @@
 
 namespace TestApp
 {
-  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping
+  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping, global::Csla.Server.IDataPortalOperationMappingScope
   {
     /// <summary>
     /// Data portal operation methods declared or inherited by this type.
@@ -23,11 +23,14 @@ namespace TestApp
     void IDataPortalOperations.Create(int? count, global::TestApp.IDal? dal) => Create(count, dal);
     void IDataPortalOperations.CreateChild() => Child_Create();
 
+    bool global::Csla.Server.IDataPortalOperationMappingScope.KnowsAllOperations() => global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this);
+
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
       var __operations = (IDataPortalOperations)this;
-      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this);
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
         if (criteria is null or { Length: 0 })
@@ -47,7 +50,7 @@ namespace TestApp
       }
       else if (operationType == typeof(global::Csla.FetchAttribute))
       {
-        if (criteria is { Length: 2 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is string) && criteria[1] is int __c1p1)
+        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is string) && criteria[1] is int __c1p1)
         {
           try
           {
@@ -82,6 +85,8 @@ namespace TestApp
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationNamedMapping.InvokeNamedOperationAsync(
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
       var __operations = (IDataPortalOperations)this;
       switch (operationName)
       {

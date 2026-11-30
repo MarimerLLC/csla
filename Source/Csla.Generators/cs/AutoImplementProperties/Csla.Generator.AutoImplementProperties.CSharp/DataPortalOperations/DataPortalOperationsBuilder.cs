@@ -24,7 +24,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     private const string KeyedServiceProviderExtensionsType = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions";
     private const string OperationsLocal = "__operations";
     private const string ExceptionLocal = "__ex";
-    private const string KnowsAllOperationsLocal = "__knowsAllOperations";
+    private const string MappingScopeType = "global::Csla.Server.IDataPortalOperationMappingScope";
     private const string OperationNameFieldPrefix = "__cslaOperationName";
 
     /// <summary>
@@ -63,6 +63,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         baseList.Add("global::Csla.Server.IDataPortalOperationMapping");
       if (emitNamedMapping)
         baseList.Add("global::Csla.Server.IDataPortalOperationNamedMapping");
+      if (!type.IsAbstract)
+        baseList.Add(MappingScopeType);
 
       writer.WriteLine($"{type.TypeDeclaration} : {string.Join(", ", baseList)}");
       OpenBlock(writer);
@@ -70,6 +72,12 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       AppendOperationsInterface(writer, model, memberNames);
       writer.WriteLineNoTabs(string.Empty);
       AppendExplicitImplementations(writer, model, memberNames);
+
+      if (!type.IsAbstract)
+      {
+        writer.WriteLineNoTabs(string.Empty);
+        AppendMappingScope(writer, model, emitMapping && emitNamedMapping);
+      }
 
       if (emitMapping)
       {
@@ -299,9 +307,10 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       }
 
       if (byKind.Count > 0)
+      {
+        AppendKnowsAllOperationsGate(writer, model, "operationType");
         writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
-      if (byKind.Any(k => k.Methods.Any(d => d.AcceptsNulls)))
-        AppendKnowsAllOperations(writer, model);
+      }
 
       var candidateIndex = 0;
       var isFirst = true;
@@ -527,9 +536,10 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         .Where(m => m.CanCall && !model.UnresolvedKinds.Contains(m.Kind))
         .ToList();
       if (selected.Count > 0 || runtimeNamed.Count > 0)
+      {
+        AppendKnowsAllOperationsGate(writer, model, "operationName");
         writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
-      if (runtimeNamed.Count > 0)
-        AppendKnowsAllOperations(writer, model);
+      }
 
       var candidateIndex = 0;
       if (selected.Count > 0)
@@ -550,14 +560,12 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       // Criteria types that use a type parameter give an operation name
       // that depends on the type argument, so it is computed at run time,
       // once per constructed type. No other method of the type can have that
-      // name, but a subclass that declares operation methods without a
-      // generated mapping of its own could, so those calls are left to
-      // reflection.
+      // name.
       for (var i = 0; i < runtimeNamed.Count; i++)
       {
         var method = runtimeNamed[i];
         var field = OperationNameFieldPrefix + i;
-        writer.WriteLine($"if ({KnowsAllOperationsLocal} && operationName == ({field} ?? ({field} = {method.RuntimeOperationNameExpression})))");
+        writer.WriteLine($"if (operationName == ({field} ?? ({field} = {method.RuntimeOperationNameExpression})))");
         OpenBlock(writer);
         AppendDispatch(writer, method, memberNames[method], candidateIndex++, byName: true, requireExactTypes: false);
         CloseBlock(writer);
@@ -575,14 +583,32 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     }
 
     /// <summary>
-    /// Declares a local that is true when the generated mapping knows every
-    /// operation method of the object: it is not a subclass that declares
-    /// operation methods without a generated mapping of its own. Null
-    /// criteria and operation names computed at run time are dispatched only
-    /// then, since such a subclass's methods could compete for them.
+    /// Leaves every call to reflection when the generated mapping doesn't
+    /// know all operation methods of the object: it is of a subclass that
+    /// declares operation methods without generated code of its own, and
+    /// reflection may choose one of them for any call, including a method
+    /// that hides one of this type's.
     /// </summary>
-    private static void AppendKnowsAllOperations(IndentedTextWriter writer, OperationTypeModel model)
-      => writer.WriteLine($"var {KnowsAllOperationsLocal} = {HelperType}.KnowsAllOperations(typeof({model.Type.FullyQualifiedName}), this);");
+    private static void AppendKnowsAllOperationsGate(IndentedTextWriter writer, OperationTypeModel model, string operationArgument)
+    {
+      writer.WriteLine($"if (!{KnowsAllOperationsCall(model)})");
+      writer.Indent++;
+      writer.WriteLine($"throw new global::Csla.Server.DataPortalOperationNotSupportedException({operationArgument}, criteria);");
+      writer.Indent--;
+    }
+
+    /// <summary>
+    /// Implements IDataPortalOperationMappingScope, so the data portal skips
+    /// the generated mappings, rather than calling them and catching their
+    /// exception, for a subclass they don't fully know. When one of the
+    /// mappings is hand-written, the data portal always calls both, and the
+    /// generated one leaves the call to reflection itself.
+    /// </summary>
+    private static void AppendMappingScope(IndentedTextWriter writer, OperationTypeModel model, bool generatesBothMappings)
+      => writer.WriteLine($"bool {MappingScopeType}.KnowsAllOperations() => {(generatesBothMappings ? KnowsAllOperationsCall(model) : "true")};");
+
+    private static string KnowsAllOperationsCall(OperationTypeModel model)
+      => $"{HelperType}.KnowsAllOperations(typeof({model.Type.FullyQualifiedName}), this)";
 
     private static void AppendDispatch(IndentedTextWriter writer, OperationMethodModel method, string memberName, int candidateIndex, bool byName, bool requireExactTypes,
       IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null, bool acceptsNulls = false)
@@ -604,15 +630,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var parameter = criteria[i];
           var variable = CriteriaVariable(candidateIndex, i);
-          if (byName && parameter.AcceptsNull)
+          if ((byName || acceptsNulls) && parameter.AcceptsNull)
           {
             conditions.Add($"(criteria[{i}] is null || criteria[{i}] is {parameter.PatternTypeDisplay})");
-          }
-          else if (acceptsNulls && parameter.AcceptsNull)
-          {
-            // A subclass declaring operation methods without its own mapping
-            // could have a method reflection prefers for a null value.
-            conditions.Add($"((criteria[{i}] is null && {KnowsAllOperationsLocal}) || criteria[{i}] is {parameter.PatternTypeDisplay})");
           }
           else
           {

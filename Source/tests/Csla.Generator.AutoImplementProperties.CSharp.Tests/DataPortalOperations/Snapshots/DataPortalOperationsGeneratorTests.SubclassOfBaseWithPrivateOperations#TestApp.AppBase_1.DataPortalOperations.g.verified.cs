@@ -5,7 +5,7 @@
 
 namespace TestApp
 {
-  partial class AppBase<T> : global::TestApp.AppBase<T>.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping
+  partial class AppBase<T> : global::TestApp.AppBase<T>.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping, global::Csla.Server.IDataPortalOperationMappingScope
   {
     /// <summary>
     /// Data portal operation methods declared or inherited by this type.
@@ -23,14 +23,17 @@ namespace TestApp
     void IDataPortalOperations.Fetch__Int32(int id) => Fetch(id);
     void IDataPortalOperations.CreateChild() => Child_Create();
 
+    bool global::Csla.Server.IDataPortalOperationMappingScope.KnowsAllOperations() => global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
+
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
       var __operations = (IDataPortalOperations)this;
-      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 1 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<T>))
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
         {
           try
           {
@@ -79,8 +82,9 @@ namespace TestApp
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationNamedMapping.InvokeNamedOperationAsync(
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
       var __operations = (IDataPortalOperations)this;
-      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       switch (operationName)
       {
         case "Fetch__Int32":
@@ -112,7 +116,7 @@ namespace TestApp
           }
           break;
       }
-      if (__knowsAllOperations && operationName == (__cslaOperationName0 ?? (__cslaOperationName0 = "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))))
+      if (operationName == (__cslaOperationName0 ?? (__cslaOperationName0 = "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))))
       {
         if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
         {

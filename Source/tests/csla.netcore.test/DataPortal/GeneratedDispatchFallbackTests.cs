@@ -191,6 +191,52 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
+    public void NonPartialSubclassHidingBaseOperationsCallsItsOwnMethods()
+    {
+      // The subclass declares new methods with the base class's signatures,
+      // which reflection prefers; the base class's mapping must not call its
+      // own, and isn't called at all.
+      var portal = _testHost.GetDataPortal<HidingOpsCustomer>();
+
+      portal.Fetch(3);
+      portal.Fetch(new GeneratedDispatchCriteria<HidingOpsCustomer>());
+
+      GeneratedDispatchLog.Calls.Should().Equal("HidingOpsCustomer.Fetch(int)", "HidingOpsCustomer.Fetch(criteria)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
+    public async Task GeneratedMappingLeavesSubclassWithOwnOperationsToReflection()
+    {
+      var hiding = new HidingOpsCustomer();
+      ((IDataPortalOperationMappingScope)hiding).KnowsAllOperations().Should().BeFalse();
+      ((IDataPortalOperationMappingScope)new OverrideOpsCustomer()).KnowsAllOperations().Should().BeTrue();
+      ((IDataPortalOperationMappingScope)new GeneratedDispatchNonPartialCustomer()).KnowsAllOperations().Should().BeTrue();
+
+      // Called directly, the mappings refuse every call rather than run the base class's method.
+      var byCriteria = () => ((IDataPortalOperationMapping)hiding).InvokeOperationAsync(typeof(FetchAttribute), false, [3], _testHost.Services);
+      var byName = () => ((IDataPortalOperationNamedMapping)hiding).InvokeNamedOperationAsync("Fetch__Int32", false, [3], _testHost.Services);
+      await byCriteria.Should().ThrowAsync<DataPortalOperationNotSupportedException>();
+      await byName.Should().ThrowAsync<DataPortalOperationNotSupportedException>();
+      GeneratedDispatchLog.Calls.Should().BeEmpty();
+    }
+
+    [TestMethod]
+    public void NonPartialSubclassWithOwnOperationsReachesPrivateBaseMethod()
+    {
+      // The base class's mapping isn't used for this subclass; reflection
+      // finds the base class's private Fetch(int) when none of the
+      // subclass's methods take the criteria.
+      var portal = _testHost.GetDataPortal<PrivateOpsOwnOpsCustomer>();
+
+      portal.Fetch(5);
+      portal.Fetch("name");
+
+      GeneratedDispatchLog.Calls.Should().Equal("PrivateOpsBase.Fetch(5)", "PrivateOpsOwnOpsCustomer.Fetch(name)");
+      _notSupportedCount.Should().Be(0);
+    }
+
+    [TestMethod]
     public void SubclassWithoutOperationsFetchesThroughPrivateBaseMethod()
     {
       var portal = _testHost.GetDataPortal<PrivateOpsCustomer>();
@@ -299,6 +345,33 @@ namespace Csla.Test.DataPortal
   // Keeps using the base class's mapping, which can call the private Fetch.
   public partial class PrivateOpsCustomer : PrivateOpsBase<PrivateOpsCustomer>
   {
+  }
+
+  // Not partial and declares an operation of its own, so reflection decides.
+  public class PrivateOpsOwnOpsCustomer : PrivateOpsBase<PrivateOpsOwnOpsCustomer>
+  {
+    [Fetch]
+    private void Fetch(string name) => GeneratedDispatchLog.Calls.Add($"PrivateOpsOwnOpsCustomer.Fetch({name})");
+  }
+
+  public partial class HidingOpsBase<T> : BusinessBase<T>
+    where T : HidingOpsBase<T>
+  {
+    [Fetch]
+    protected void Fetch(int id) => GeneratedDispatchLog.Calls.Add("HidingOpsBase.Fetch(int)");
+
+    [Fetch]
+    protected void Fetch(GeneratedDispatchCriteria<T> criteria) => GeneratedDispatchLog.Calls.Add("HidingOpsBase.Fetch(criteria)");
+  }
+
+  // Not partial; declares new methods with the base class's signatures instead of overrides.
+  public class HidingOpsCustomer : HidingOpsBase<HidingOpsCustomer>
+  {
+    [Fetch]
+    private new void Fetch(int id) => GeneratedDispatchLog.Calls.Add("HidingOpsCustomer.Fetch(int)");
+
+    [Fetch]
+    private new void Fetch(GeneratedDispatchCriteria<HidingOpsCustomer> criteria) => GeneratedDispatchLog.Calls.Add("HidingOpsCustomer.Fetch(criteria)");
   }
 
   // Not partial; overrides the base class's Create(GeneratedDispatchCriteria<T>).

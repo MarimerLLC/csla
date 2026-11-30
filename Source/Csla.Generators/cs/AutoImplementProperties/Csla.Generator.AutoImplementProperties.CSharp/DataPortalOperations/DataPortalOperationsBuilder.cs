@@ -24,6 +24,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     private const string KeyedServiceProviderExtensionsType = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions";
     private const string OperationsLocal = "__operations";
     private const string ExceptionLocal = "__ex";
+    private const string KnowsAllOperationsLocal = "__knowsAllOperations";
+    private const string OperationNameFieldPrefix = "__cslaOperationName";
 
     /// <summary>
     /// Build the generated source for a type.
@@ -121,29 +123,43 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// </summary>
     private static List<OperationMethodModel> SelectRuntimeNamedDispatchMethods(IReadOnlyList<OperationMethodModel> methods)
     {
+      // Methods with the same criteria types share the name whatever the
+      // type argument and were chosen between above. Comparing criteria
+      // types, not operation names, also catches a constant name that equals
+      // this method's compile-time name, such as Fetch(MyCriteria<N.T>)
+      // next to Fetch(MyCriteria<T>).
       var (selected, _) = SelectByOperationName(methods.Where(m => m.CanDispatchByRuntimeName));
       return selected
-        .Where(m => !methods.Any(other => other.OperationName != m.OperationName && CouldShareOperationName(m, other)))
+        .Where(m => !methods.Any(other => !HasSameCriteriaTypes(other, m) && CouldShareOperationName(m, other)))
         .ToList();
     }
 
     /// <summary>
     /// For some type argument the two methods could have the same operation
-    /// name. Equal names start with both known prefixes and end with both
-    /// known suffixes, so one prefix must start the other and one suffix must
-    /// end the other. Comparing the whole name, not each criteria type key,
-    /// keeps this sound when a key contains an underscore.
+    /// name. The run-time name of <paramref name="method"/> is its known
+    /// prefix, at least one character of type parameter keys, and its known
+    /// suffix. A constant name can only equal it when it has that shape. Two
+    /// run-time names can only be equal when one known prefix starts the
+    /// other and one known suffix ends the other. Comparing the whole name,
+    /// not each criteria type key, keeps this sound when a key contains an
+    /// underscore.
     /// </summary>
     private static bool CouldShareOperationName(OperationMethodModel method, OperationMethodModel other)
     {
-      var otherIsConstant = !other.CriteriaParameters.Any(p => p.ContainsTypeParameter);
-      var (otherPrefix, otherSuffix) = otherIsConstant
-        ? (other.OperationName, other.OperationName)
-        : (other.OperationNamePrefix, other.OperationNameSuffix);
-      return (otherPrefix.StartsWith(method.OperationNamePrefix, StringComparison.Ordinal)
-          || method.OperationNamePrefix.StartsWith(otherPrefix, StringComparison.Ordinal))
-        && (otherSuffix.EndsWith(method.OperationNameSuffix, StringComparison.Ordinal)
-          || method.OperationNameSuffix.EndsWith(otherSuffix, StringComparison.Ordinal));
+      var prefix = method.OperationNamePrefix;
+      var suffix = method.OperationNameSuffix;
+      if (!other.CriteriaParameters.Any(p => p.ContainsTypeParameter))
+      {
+        var name = other.OperationName;
+        return name.Length > prefix.Length + suffix.Length
+          && name.StartsWith(prefix, StringComparison.Ordinal)
+          && name.EndsWith(suffix, StringComparison.Ordinal);
+      }
+
+      return (other.OperationNamePrefix.StartsWith(prefix, StringComparison.Ordinal)
+          || prefix.StartsWith(other.OperationNamePrefix, StringComparison.Ordinal))
+        && (other.OperationNameSuffix.EndsWith(suffix, StringComparison.Ordinal)
+          || suffix.EndsWith(other.OperationNameSuffix, StringComparison.Ordinal));
     }
 
     private static (List<OperationMethodModel> Selected, List<OperationCollision> Collisions)
@@ -284,6 +300,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
 
       if (byKind.Count > 0)
         writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
+      if (byKind.Any(k => k.Methods.Any(d => d.AcceptsNulls)))
+        AppendKnowsAllOperations(writer, model);
 
       var candidateIndex = 0;
       var isFirst = true;
@@ -510,6 +528,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         .ToList();
       if (selected.Count > 0 || runtimeNamed.Count > 0)
         writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
+      if (runtimeNamed.Count > 0)
+        AppendKnowsAllOperations(writer, model);
 
       var candidateIndex = 0;
       if (selected.Count > 0)
@@ -528,11 +548,16 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       }
 
       // Criteria types that use a type parameter give an operation name
-      // that depends on the type argument, so it is computed at run time.
-      // No other method of the type can have that name.
-      foreach (var method in runtimeNamed)
+      // that depends on the type argument, so it is computed at run time,
+      // once per constructed type. No other method of the type can have that
+      // name, but a subclass that declares operation methods without a
+      // generated mapping of its own could, so those calls are left to
+      // reflection.
+      for (var i = 0; i < runtimeNamed.Count; i++)
       {
-        writer.WriteLine($"if (operationName == {method.RuntimeOperationNameExpression})");
+        var method = runtimeNamed[i];
+        var field = OperationNameFieldPrefix + i;
+        writer.WriteLine($"if ({KnowsAllOperationsLocal} && operationName == ({field} ?? ({field} = {method.RuntimeOperationNameExpression})))");
         OpenBlock(writer);
         AppendDispatch(writer, method, memberNames[method], candidateIndex++, byName: true, requireExactTypes: false);
         CloseBlock(writer);
@@ -540,7 +565,24 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
 
       writer.WriteLine("throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);");
       CloseBlock(writer);
+
+      if (runtimeNamed.Count > 0)
+      {
+        writer.WriteLineNoTabs(string.Empty);
+        for (var i = 0; i < runtimeNamed.Count; i++)
+          writer.WriteLine($"private static string? {OperationNameFieldPrefix}{i};");
+      }
     }
+
+    /// <summary>
+    /// Declares a local that is true when the generated mapping knows every
+    /// operation method of the object: it is not a subclass that declares
+    /// operation methods without a generated mapping of its own. Null
+    /// criteria and operation names computed at run time are dispatched only
+    /// then, since such a subclass's methods could compete for them.
+    /// </summary>
+    private static void AppendKnowsAllOperations(IndentedTextWriter writer, OperationTypeModel model)
+      => writer.WriteLine($"var {KnowsAllOperationsLocal} = {HelperType}.KnowsAllOperations(typeof({model.Type.FullyQualifiedName}), this);");
 
     private static void AppendDispatch(IndentedTextWriter writer, OperationMethodModel method, string memberName, int candidateIndex, bool byName, bool requireExactTypes,
       IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null, bool acceptsNulls = false)
@@ -562,9 +604,15 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var parameter = criteria[i];
           var variable = CriteriaVariable(candidateIndex, i);
-          if ((byName || acceptsNulls) && parameter.AcceptsNull)
+          if (byName && parameter.AcceptsNull)
           {
             conditions.Add($"(criteria[{i}] is null || criteria[{i}] is {parameter.PatternTypeDisplay})");
+          }
+          else if (acceptsNulls && parameter.AcceptsNull)
+          {
+            // A subclass declaring operation methods without its own mapping
+            // could have a method reflection prefers for a null value.
+            conditions.Add($"((criteria[{i}] is null && {KnowsAllOperationsLocal}) || criteria[{i}] is {parameter.PatternTypeDisplay})");
           }
           else
           {

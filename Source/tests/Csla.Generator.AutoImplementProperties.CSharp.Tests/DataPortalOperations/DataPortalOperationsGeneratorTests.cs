@@ -1134,11 +1134,20 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
         {
           public class MyCriteria<T> { }
 
+          namespace Other
+          {
+            public class T { }
+          }
+
           public partial class AppBase<T> : Csla.BusinessBase<T>
             where T : AppBase<T>
           {
             // Dispatched by runtime names: the names always differ from each
-            // other (they end in "_Int32" and "_String") and from Create(int)'s.
+            // other (they end in "_Int32" and "_String"), and from the names
+            // "Create" and "Create__Int32".
+            [Create]
+            protected void Create() { }
+
             [Create]
             protected void Create(MyCriteria<T> criteria, int id) { }
 
@@ -1175,6 +1184,20 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
             // Dispatched by a runtime name: it starts differently from the one above.
             [Delete]
             protected void Delete(MyCriteria<T>[] items) { }
+
+            // Dispatched by a runtime name, next to the inherited Child_Create,
+            // whose name "CreateChild" is shorter than the known part of this one.
+            [CreateChild]
+            protected void CreateChild(MyCriteria<T> criteria) { }
+
+            // Insert(MyCriteria<T>) is left to reflection: Insert(MyCriteria<Other.T>)
+            // has the same compile-time name, and the same name at run time
+            // when T is Other.T.
+            [Insert]
+            protected void Insert(MyCriteria<T> criteria) { }
+
+            [Insert]
+            protected void Insert(MyCriteria<Other.T> criteria) { }
           }
         }
         """;

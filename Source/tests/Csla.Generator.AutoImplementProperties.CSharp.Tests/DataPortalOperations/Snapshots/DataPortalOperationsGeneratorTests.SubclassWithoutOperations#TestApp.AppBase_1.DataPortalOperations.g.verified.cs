@@ -27,9 +27,10 @@ namespace TestApp
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
+        if (criteria is { Length: 1 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<T>))
         {
           try
           {
@@ -79,6 +80,7 @@ namespace TestApp
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       switch (operationName)
       {
         case "Fetch__Int32":
@@ -110,7 +112,7 @@ namespace TestApp
           }
           break;
       }
-      if (operationName == "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))
+      if (__knowsAllOperations && operationName == (__cslaOperationName0 ?? (__cslaOperationName0 = "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))))
       {
         if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
         {
@@ -127,5 +129,7 @@ namespace TestApp
       }
       throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
     }
+
+    private static string? __cslaOperationName0;
   }
 }

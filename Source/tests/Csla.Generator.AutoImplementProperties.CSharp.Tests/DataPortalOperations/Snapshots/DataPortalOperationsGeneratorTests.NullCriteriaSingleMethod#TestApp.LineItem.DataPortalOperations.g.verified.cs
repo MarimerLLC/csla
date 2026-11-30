@@ -25,9 +25,10 @@ namespace TestApp
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.LineItem), this);
       if (operationType == typeof(global::Csla.CreateChildAttribute))
       {
-        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.IParent) && (criteria[1] is null || criteria[1] is object))
+        if (criteria is { Length: 2 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.IParent) && ((criteria[1] is null && __knowsAllOperations) || criteria[1] is object))
         {
           try
           {

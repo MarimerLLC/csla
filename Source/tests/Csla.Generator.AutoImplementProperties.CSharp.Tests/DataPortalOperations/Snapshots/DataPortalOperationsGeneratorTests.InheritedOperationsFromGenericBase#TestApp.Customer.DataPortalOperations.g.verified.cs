@@ -31,9 +31,10 @@ namespace TestApp
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.Customer), this);
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<global::TestApp.Customer>))
+        if (criteria is { Length: 1 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<global::TestApp.Customer>))
         {
           try
           {

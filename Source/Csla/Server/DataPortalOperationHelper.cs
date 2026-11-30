@@ -6,7 +6,11 @@
 // <summary>Runtime support for source-generated data portal dispatch</summary>
 //-----------------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using Csla.Core;
 using Csla.Properties;
 using Csla.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +24,8 @@ namespace Csla.Server
   [EditorBrowsable(EditorBrowsableState.Never)]
   public static class DataPortalOperationHelper
   {
+    private static readonly ConcurrentDictionary<(Type Mapping, Type Target), bool> _knowsAllOperations = new();
+
     /// <summary>
     /// Throws when a synchronous data portal call on the client
     /// tries to invoke an asynchronous operation method, matching
@@ -80,6 +86,49 @@ namespace Csla.Server
         throw new ArgumentNullException(nameof(type));
 
       return DataPortalOperationNameHelper.GetTypeKey(type);
+    }
+
+    /// <summary>
+    /// Returns true when the generated mapping of <paramref name="mappingType"/>
+    /// knows every data portal operation method of <paramref name="target"/>:
+    /// the target is of that type, or no type between the target's type and
+    /// <paramref name="mappingType"/> declares an operation method. A
+    /// subclass that declares operation methods but has no generated mapping
+    /// of its own (it is not partial) uses the mapping of its base class,
+    /// which cannot take those methods into account. Generated code then
+    /// leaves the calls it could get wrong to reflection-based dispatch.
+    /// </summary>
+    /// <param name="mappingType">Type whose generated code implements the mapping.</param>
+    /// <param name="target">Business object the data portal operation is invoked on.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="mappingType"/> or <paramref name="target"/> is <see langword="null"/>.</exception>
+    public static bool KnowsAllOperations(Type mappingType, object target)
+    {
+      if (mappingType is null)
+        throw new ArgumentNullException(nameof(mappingType));
+      if (target is null)
+        throw new ArgumentNullException(nameof(target));
+
+      var targetType = target.GetType();
+      if (targetType == mappingType)
+        return true;
+
+      return _knowsAllOperations.GetOrAdd((mappingType, targetType), static key => !DeclaresOperationsBelow(key.Target, key.Mapping));
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2070", Justification = TrimmingMessages.BaseTypeWalkJustification)]
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = TrimmingMessages.BaseTypeWalkJustification)]
+    private static bool DeclaresOperationsBelow(Type type, Type mappingType)
+    {
+      const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+      for (var current = type; current is not null && current != mappingType; current = current.BaseType)
+      {
+        foreach (var method in current.GetMethods(flags))
+        {
+          if (method.IsDefined(typeof(DataPortalOperationAttribute), inherit: false))
+            return true;
+        }
+      }
+      return false;
     }
   }
 }

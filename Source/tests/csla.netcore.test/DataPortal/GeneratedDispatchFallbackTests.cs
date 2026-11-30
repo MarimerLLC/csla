@@ -154,6 +154,19 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
+    public void NullCriteriaLeftToReflectionForNonPartialSubclassWithOperations()
+    {
+      // The subclass declares Fetch(object), which the base class's generated
+      // mapping does not know; reflection prefers it for a null value.
+      var portal = _testHost.GetDataPortal<NullCaptureCustomer>();
+
+      portal.Fetch([null]);
+      portal.Fetch("name");
+
+      GeneratedDispatchLog.Calls.Should().Equal("NullCaptureCustomer.Fetch(object)", "NullCaptureBase.Fetch(string)");
+    }
+
+    [TestMethod]
     public void SubclassWithoutOperationsFetchesThroughPrivateBaseMethod()
     {
       var portal = _testHost.GetDataPortal<PrivateOpsCustomer>();
@@ -208,6 +221,11 @@ namespace Csla.Test.DataPortal
   public partial class GeneratedDispatchAppBase<T> : BusinessBase<T>
     where T : GeneratedDispatchAppBase<T>
   {
+    // A parameterless Create, whose name "Create" must not keep
+    // Create(GeneratedDispatchCriteria<T>) out of name-based dispatch.
+    [Create, RunLocal]
+    protected void Create() => GeneratedDispatchLog.Calls.Add("AppBase.Create()");
+
     [Create, RunLocal]
     protected virtual void Create(GeneratedDispatchCriteria<T> criteria) => GeneratedDispatchLog.Calls.Add("AppBase.Create");
 
@@ -231,6 +249,20 @@ namespace Csla.Test.DataPortal
 
   public class GeneratedDispatchNonPartialCustomer : GeneratedDispatchAppBase<GeneratedDispatchNonPartialCustomer>
   {
+  }
+
+  public partial class NullCaptureBase<T> : BusinessBase<T>
+    where T : NullCaptureBase<T>
+  {
+    [Fetch]
+    protected void Fetch(string name) => GeneratedDispatchLog.Calls.Add("NullCaptureBase.Fetch(string)");
+  }
+
+  // Not partial, so it has no generated mapping and uses the base class's.
+  public class NullCaptureCustomer : NullCaptureBase<NullCaptureCustomer>
+  {
+    [Fetch]
+    private void Fetch(object key) => GeneratedDispatchLog.Calls.Add("NullCaptureCustomer.Fetch(object)");
   }
 
   public partial class PrivateOpsBase<T> : BusinessBase<T>

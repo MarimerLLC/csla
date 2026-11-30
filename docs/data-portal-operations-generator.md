@@ -97,7 +97,9 @@ public class Customer : AppBase<Customer>
 }
 ```
 
-A method is left to reflection when another operation method of the class could have the same name for some type argument, for example `Fetch(MyCriteria<T>)` next to `Fetch(MyCriteria<int>)`, or `Fetch(T)` next to any other `Fetch` that takes criteria. The check does not use the constraints on `T`. Criteria types that use both a type parameter and `dynamic` are also left to reflection.
+A method is left to reflection when another operation method of the class could have the same name for some type argument, for example `Fetch(MyCriteria<T>)` next to `Fetch(MyCriteria<int>)`, or `Fetch(T)` next to any other `Fetch` that takes criteria. The check does not use the constraints on `T`. Criteria types that use both a type parameter and `dynamic` are also left to reflection. A method that takes no criteria, such as `Create()`, or other criteria types, such as `Create(int id)`, doesn't keep `Create(MyCriteria<T>)` from being dispatched by name.
+
+A subclass that declares operation methods of its own needs its own generated code, so make it `partial`. A subclass that isn't `partial` uses the base class's generated code, which doesn't know the subclass's methods. For such a subclass the base class's code leaves calls with `null` criteria values and calls to these run-time named methods to reflection, which may choose one of the subclass's methods instead.
 
 The generated code cannot call some methods, but still takes them into account when it chooses between methods, and reflection-based dispatch calls them as before:
 

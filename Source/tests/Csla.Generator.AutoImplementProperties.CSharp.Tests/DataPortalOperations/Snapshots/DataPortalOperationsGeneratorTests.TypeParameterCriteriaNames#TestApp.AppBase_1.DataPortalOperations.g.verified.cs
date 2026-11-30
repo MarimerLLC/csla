@@ -14,6 +14,7 @@ namespace TestApp
     [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]
     internal interface IDataPortalOperations
     {
+      void Create();
       void Create__MyCriteria_1_T_Int32(global::TestApp.MyCriteria<T> criteria, int id);
       void Create__MyCriteria_1_T_String(global::TestApp.MyCriteria<T> criteria, string name);
       void Create__Int32(int id);
@@ -24,9 +25,13 @@ namespace TestApp
       void Execute__MyCriteria_1_Int32(global::TestApp.MyCriteria<int> criteria);
       void Delete__Dictionary_2_T_Object(global::System.Collections.Generic.Dictionary<T, dynamic> items);
       void Delete__MyCriteria_1_TArray(global::TestApp.MyCriteria<T>[] items);
+      void CreateChild__MyCriteria_1_T(global::TestApp.MyCriteria<T> criteria);
+      void Insert__MyCriteria_1_T(global::TestApp.MyCriteria<T> criteria);
+      void Insert__MyCriteria_1_T(global::TestApp.MyCriteria<global::TestApp.Other.T> criteria);
       void CreateChild();
     }
 
+    void IDataPortalOperations.Create() => Create();
     void IDataPortalOperations.Create__MyCriteria_1_T_Int32(global::TestApp.MyCriteria<T> criteria, int id) => Create(criteria, id);
     void IDataPortalOperations.Create__MyCriteria_1_T_String(global::TestApp.MyCriteria<T> criteria, string name) => Create(criteria, name);
     void IDataPortalOperations.Create__Int32(int id) => Create(id);
@@ -37,19 +42,23 @@ namespace TestApp
     void IDataPortalOperations.Execute__MyCriteria_1_Int32(global::TestApp.MyCriteria<int> criteria) => Execute(criteria);
     void IDataPortalOperations.Delete__Dictionary_2_T_Object(global::System.Collections.Generic.Dictionary<T, dynamic> items) => Delete(items);
     void IDataPortalOperations.Delete__MyCriteria_1_TArray(global::TestApp.MyCriteria<T>[] items) => Delete(items);
+    void IDataPortalOperations.CreateChild__MyCriteria_1_T(global::TestApp.MyCriteria<T> criteria) => CreateChild(criteria);
+    void IDataPortalOperations.Insert__MyCriteria_1_T(global::TestApp.MyCriteria<T> criteria) => Insert(criteria);
+    void IDataPortalOperations.Insert__MyCriteria_1_T(global::TestApp.MyCriteria<global::TestApp.Other.T> criteria) => Insert(criteria);
     void IDataPortalOperations.CreateChild() => Child_Create();
 
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
-        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>) && criteria[1] is int __c0p1)
+        if (criteria is null or { Length: 0 })
         {
           try
           {
-            __operations.Create__MyCriteria_1_T_Int32((global::TestApp.MyCriteria<T>)criteria[0]!, __c0p1);
+            __operations.Create();
           }
           catch (global::System.Exception __ex)
           {
@@ -57,7 +66,19 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>) && (criteria[1] is null || criteria[1] is string))
+        if (criteria is { Length: 2 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<T>) && criteria[1] is int __c1p1)
+        {
+          try
+          {
+            __operations.Create__MyCriteria_1_T_Int32((global::TestApp.MyCriteria<T>)criteria[0]!, __c1p1);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Create", __ex);
+          }
+          return;
+        }
+        if (criteria is { Length: 2 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<T>) && ((criteria[1] is null && __knowsAllOperations) || criteria[1] is string))
         {
           try
           {
@@ -69,11 +90,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is int __c2p0)
+        if (criteria is { Length: 1 } && criteria[0] is int __c3p0)
         {
           try
           {
-            __operations.Create__Int32(__c2p0);
+            __operations.Create__Int32(__c3p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -84,11 +105,11 @@ namespace TestApp
       }
       else if (operationType == typeof(global::Csla.FetchAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<T> __c3p0)
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<T> __c4p0)
         {
           try
           {
-            __operations.Fetch__MyCriteria_1_T(__c3p0);
+            __operations.Fetch__MyCriteria_1_T(__c4p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -96,11 +117,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<int> __c4p0)
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<int> __c5p0)
         {
           try
           {
-            __operations.Fetch__MyCriteria_1_Int32(__c4p0);
+            __operations.Fetch__MyCriteria_1_Int32(__c5p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -108,11 +129,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 3 } && criteria[0] is int __c5p0 && (criteria[1] is null || criteria[1] is global::TestApp.MyCriteria<T>) && (criteria[2] is null || criteria[2] is string))
+        if (criteria is { Length: 3 } && criteria[0] is int __c6p0 && ((criteria[1] is null && __knowsAllOperations) || criteria[1] is global::TestApp.MyCriteria<T>) && ((criteria[2] is null && __knowsAllOperations) || criteria[2] is string))
         {
           try
           {
-            __operations.Fetch__Int32_MyCriteria_1_T_String(__c5p0, (global::TestApp.MyCriteria<T>)criteria[1]!, (string)criteria[2]!);
+            __operations.Fetch__Int32_MyCriteria_1_T_String(__c6p0, (global::TestApp.MyCriteria<T>)criteria[1]!, (string)criteria[2]!);
           }
           catch (global::System.Exception __ex)
           {
@@ -121,13 +142,40 @@ namespace TestApp
           return;
         }
       }
-      else if (operationType == typeof(global::Csla.ExecuteAttribute))
+      else if (operationType == typeof(global::Csla.InsertAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is T __c6p0 && !(criteria[0] is global::TestApp.MyCriteria<int>))
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<T> __c7p0)
         {
           try
           {
-            __operations.Execute__T(__c6p0);
+            __operations.Insert__MyCriteria_1_T(__c7p0);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Insert", __ex);
+          }
+          return;
+        }
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<global::TestApp.Other.T> __c8p0)
+        {
+          try
+          {
+            __operations.Insert__MyCriteria_1_T(__c8p0);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Insert", __ex);
+          }
+          return;
+        }
+      }
+      else if (operationType == typeof(global::Csla.ExecuteAttribute))
+      {
+        if (criteria is { Length: 1 } && criteria[0] is T __c9p0 && !(criteria[0] is global::TestApp.MyCriteria<int>))
+        {
+          try
+          {
+            __operations.Execute__T(__c9p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -135,11 +183,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<int> __c7p0 && !(criteria[0] is T))
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<int> __c10p0 && !(criteria[0] is T))
         {
           try
           {
-            __operations.Execute__MyCriteria_1_Int32(__c7p0);
+            __operations.Execute__MyCriteria_1_Int32(__c10p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -150,11 +198,11 @@ namespace TestApp
       }
       else if (operationType == typeof(global::Csla.DeleteAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is global::System.Collections.Generic.Dictionary<T, dynamic> __c8p0)
+        if (criteria is { Length: 1 } && criteria[0] is global::System.Collections.Generic.Dictionary<T, dynamic> __c11p0)
         {
           try
           {
-            __operations.Delete__Dictionary_2_T_Object(__c8p0);
+            __operations.Delete__Dictionary_2_T_Object(__c11p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -162,11 +210,11 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<T>[] __c9p0)
+        if (criteria is { Length: 1 } && criteria[0] is global::TestApp.MyCriteria<T>[] __c12p0)
         {
           try
           {
-            __operations.Delete__MyCriteria_1_TArray(__c9p0);
+            __operations.Delete__MyCriteria_1_TArray(__c12p0);
           }
           catch (global::System.Exception __ex)
           {
@@ -177,6 +225,18 @@ namespace TestApp
       }
       else if (operationType == typeof(global::Csla.CreateChildAttribute))
       {
+        if (criteria is { Length: 1 } && ((criteria[0] is null && __knowsAllOperations) || criteria[0] is global::TestApp.MyCriteria<T>))
+        {
+          try
+          {
+            __operations.CreateChild__MyCriteria_1_T((global::TestApp.MyCriteria<T>)criteria[0]!);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "CreateChild", __ex);
+          }
+          return;
+        }
         if (criteria is null or { Length: 0 })
         {
           try
@@ -197,14 +257,29 @@ namespace TestApp
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
       var __operations = (IDataPortalOperations)this;
+      var __knowsAllOperations = global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.AppBase<T>), this);
       switch (operationName)
       {
-        case "Create__Int32":
-          if (criteria is { Length: 1 } && criteria[0] is int __c0p0)
+        case "Create":
+          if (criteria is null or { Length: 0 })
           {
             try
             {
-              __operations.Create__Int32(__c0p0);
+              __operations.Create();
+            }
+            catch (global::System.Exception __ex)
+            {
+              throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Create", __ex);
+            }
+            return;
+          }
+          break;
+        case "Create__Int32":
+          if (criteria is { Length: 1 } && criteria[0] is int __c1p0)
+          {
+            try
+            {
+              __operations.Create__Int32(__c1p0);
             }
             catch (global::System.Exception __ex)
             {
@@ -241,6 +316,20 @@ namespace TestApp
             return;
           }
           break;
+        case "Insert__MyCriteria_1_T":
+          if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<global::TestApp.Other.T>))
+          {
+            try
+            {
+              __operations.Insert__MyCriteria_1_T((global::TestApp.MyCriteria<global::TestApp.Other.T>)criteria[0]!);
+            }
+            catch (global::System.Exception __ex)
+            {
+              throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "Insert", __ex);
+            }
+            return;
+          }
+          break;
         case "CreateChild":
           if (criteria is null or { Length: 0 })
           {
@@ -256,13 +345,13 @@ namespace TestApp
           }
           break;
       }
-      if (operationName == "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_Int32")
+      if (__knowsAllOperations && operationName == (__cslaOperationName0 ?? (__cslaOperationName0 = "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_Int32")))
       {
-        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>) && criteria[1] is int __c4p1)
+        if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>) && criteria[1] is int __c6p1)
         {
           try
           {
-            __operations.Create__MyCriteria_1_T_Int32((global::TestApp.MyCriteria<T>)criteria[0]!, __c4p1);
+            __operations.Create__MyCriteria_1_T_Int32((global::TestApp.MyCriteria<T>)criteria[0]!, __c6p1);
           }
           catch (global::System.Exception __ex)
           {
@@ -271,7 +360,7 @@ namespace TestApp
           return;
         }
       }
-      if (operationName == "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_String")
+      if (__knowsAllOperations && operationName == (__cslaOperationName1 ?? (__cslaOperationName1 = "Create__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_String")))
       {
         if (criteria is { Length: 2 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>) && (criteria[1] is null || criteria[1] is string))
         {
@@ -286,13 +375,13 @@ namespace TestApp
           return;
         }
       }
-      if (operationName == "Fetch__Int32_" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_String")
+      if (__knowsAllOperations && operationName == (__cslaOperationName2 ?? (__cslaOperationName2 = "Fetch__Int32_" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)) + "_String")))
       {
-        if (criteria is { Length: 3 } && criteria[0] is int __c6p0 && (criteria[1] is null || criteria[1] is global::TestApp.MyCriteria<T>) && (criteria[2] is null || criteria[2] is string))
+        if (criteria is { Length: 3 } && criteria[0] is int __c8p0 && (criteria[1] is null || criteria[1] is global::TestApp.MyCriteria<T>) && (criteria[2] is null || criteria[2] is string))
         {
           try
           {
-            __operations.Fetch__Int32_MyCriteria_1_T_String(__c6p0, (global::TestApp.MyCriteria<T>)criteria[1]!, (string)criteria[2]!);
+            __operations.Fetch__Int32_MyCriteria_1_T_String(__c8p0, (global::TestApp.MyCriteria<T>)criteria[1]!, (string)criteria[2]!);
           }
           catch (global::System.Exception __ex)
           {
@@ -301,7 +390,7 @@ namespace TestApp
           return;
         }
       }
-      if (operationName == "Delete__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>[])))
+      if (__knowsAllOperations && operationName == (__cslaOperationName3 ?? (__cslaOperationName3 = "Delete__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>[])))))
       {
         if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>[]))
         {
@@ -316,7 +405,28 @@ namespace TestApp
           return;
         }
       }
+      if (__knowsAllOperations && operationName == (__cslaOperationName4 ?? (__cslaOperationName4 = "CreateChild__" + global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof(global::TestApp.MyCriteria<T>)))))
+      {
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is global::TestApp.MyCriteria<T>))
+        {
+          try
+          {
+            __operations.CreateChild__MyCriteria_1_T((global::TestApp.MyCriteria<T>)criteria[0]!);
+          }
+          catch (global::System.Exception __ex)
+          {
+            throw global::Csla.Server.DataPortalOperationHelper.CreateCallMethodException(this, "CreateChild", __ex);
+          }
+          return;
+        }
+      }
       throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
     }
+
+    private static string? __cslaOperationName0;
+    private static string? __cslaOperationName1;
+    private static string? __cslaOperationName2;
+    private static string? __cslaOperationName3;
+    private static string? __cslaOperationName4;
   }
 }

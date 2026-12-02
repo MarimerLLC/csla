@@ -5,7 +5,7 @@
 
 namespace TestApp
 {
-  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping
+  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping, global::Csla.Server.IDataPortalOperationMappingScope
   {
     /// <summary>
     /// Data portal operation methods declared or inherited by this type.
@@ -25,9 +25,13 @@ namespace TestApp
     global::System.Threading.Tasks.ValueTask<int> IDataPortalOperations.Fetch__String(string name) => Fetch(name);
     void IDataPortalOperations.CreateChild() => Child_Create();
 
+    bool global::Csla.Server.IDataPortalOperationMappingScope.KnowsAllOperations() => global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this);
+
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
       var __operations = (IDataPortalOperations)this;
       if (operationType == typeof(global::Csla.CreateAttribute))
       {
@@ -59,12 +63,12 @@ namespace TestApp
           }
           return;
         }
-        if (criteria is { Length: 1 } && criteria[0] is string __c2p0)
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is string))
         {
           global::Csla.Server.DataPortalOperationHelper.ThrowIfAsyncMethodOnSyncClient(this, isSync, serviceProvider, "Fetch");
           try
           {
-            await __operations.Fetch__String(__c2p0).ConfigureAwait(false);
+            await __operations.Fetch__String((string)criteria[0]!).ConfigureAwait(false);
           }
           catch (global::System.Exception __ex)
           {
@@ -94,6 +98,8 @@ namespace TestApp
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationNamedMapping.InvokeNamedOperationAsync(
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
       var __operations = (IDataPortalOperations)this;
       switch (operationName)
       {

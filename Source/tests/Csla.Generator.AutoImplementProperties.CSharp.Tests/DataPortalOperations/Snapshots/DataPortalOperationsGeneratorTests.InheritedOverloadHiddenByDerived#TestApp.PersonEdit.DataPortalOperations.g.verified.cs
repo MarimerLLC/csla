@@ -5,7 +5,7 @@
 
 namespace TestApp
 {
-  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping
+  partial class PersonEdit : global::TestApp.PersonEdit.IDataPortalOperations, global::Csla.Server.IDataPortalOperationMapping, global::Csla.Server.IDataPortalOperationNamedMapping, global::Csla.Server.IDataPortalOperationMappingScope
   {
     /// <summary>
     /// Data portal operation methods declared or inherited by this type.
@@ -23,17 +23,21 @@ namespace TestApp
     void IDataPortalOperations.Fetch__Int32(int id) => base.Fetch(id);
     void IDataPortalOperations.CreateChild() => Child_Create();
 
+    bool global::Csla.Server.IDataPortalOperationMappingScope.KnowsAllOperations() => global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this);
+
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(
       global::System.Type operationType, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
       var __operations = (IDataPortalOperations)this;
       if (operationType == typeof(global::Csla.FetchAttribute))
       {
-        if (criteria is { Length: 1 } && criteria[0] is string __c0p0)
+        if (criteria is { Length: 1 } && (criteria[0] is null || criteria[0] is string))
         {
           try
           {
-            __operations.Fetch__String(__c0p0);
+            __operations.Fetch__String((string)criteria[0]!);
           }
           catch (global::System.Exception __ex)
           {
@@ -75,6 +79,8 @@ namespace TestApp
     async global::System.Threading.Tasks.Task global::Csla.Server.IDataPortalOperationNamedMapping.InvokeNamedOperationAsync(
       string operationName, bool isSync, object?[]? criteria, global::System.IServiceProvider serviceProvider)
     {
+      if (!global::Csla.Server.DataPortalOperationHelper.KnowsAllOperations(typeof(global::TestApp.PersonEdit), this))
+        throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);
       var __operations = (IDataPortalOperations)this;
       switch (operationName)
       {

@@ -42,6 +42,29 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations.Mod
     /// <summary>Deterministic operation name, e.g. "Fetch__Int32".</summary>
     public required string OperationName { get; init; }
 
+    /// <summary>
+    /// When the criteria types use a type parameter, a C# expression that
+    /// computes the operation name at run time, as the data portal does, e.g.
+    /// <c>"Create__" + DataPortalOperationHelper.GetOperationTypeKey(typeof(MyCriteria&lt;T&gt;))</c>.
+    /// Null when the name is known at compile time, or cannot be computed
+    /// because a criteria type that uses a type parameter also uses dynamic.
+    /// </summary>
+    public string? RuntimeOperationNameExpression { get; init; }
+
+    /// <summary>
+    /// The start of the operation name that is known at compile time: the
+    /// whole <see cref="OperationName"/> when it does not depend on a type
+    /// parameter, otherwise the part before the key of the first type parameter.
+    /// </summary>
+    public string OperationNamePrefix { get; init; } = string.Empty;
+
+    /// <summary>
+    /// The end of the operation name that is known at compile time: the part
+    /// after the key of the last type parameter, or an empty string when the
+    /// name does not depend on a type parameter.
+    /// </summary>
+    public string OperationNameSuffix { get; init; } = string.Empty;
+
     public bool RunLocal { get; init; }
 
     public bool NoExtension { get; init; }
@@ -109,10 +132,17 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations.Mod
     public bool CanNameCriteriaTypes { get; init; } = true;
 
     /// <summary>
-    /// The method can take part in name-based dispatch. When criteria
-    /// reference a type parameter the generated name cannot match the
-    /// runtime-computed name.
+    /// The method can take part in name-based dispatch with a constant
+    /// operation name. When criteria reference a type parameter the name
+    /// depends on the type argument; see <see cref="CanDispatchByRuntimeName"/>.
     /// </summary>
     public bool CanDispatchByName => CanDispatch && !CriteriaParameters.Any(p => p.ContainsTypeParameter);
+
+    /// <summary>
+    /// The method can take part in name-based dispatch with an operation
+    /// name computed at run time from its criteria types, which use a type
+    /// parameter.
+    /// </summary>
+    public bool CanDispatchByRuntimeName => CanDispatch && RuntimeOperationNameExpression is not null;
   }
 }

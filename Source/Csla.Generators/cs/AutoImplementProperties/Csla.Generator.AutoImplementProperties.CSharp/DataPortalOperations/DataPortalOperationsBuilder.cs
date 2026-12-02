@@ -24,6 +24,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     private const string KeyedServiceProviderExtensionsType = "global::Microsoft.Extensions.DependencyInjection.ServiceProviderKeyedServiceExtensions";
     private const string OperationsLocal = "__operations";
     private const string ExceptionLocal = "__ex";
+    private const string MappingScopeType = "global::Csla.Server.IDataPortalOperationMappingScope";
+    private const string OperationNameFieldPrefix = "__cslaOperationName";
 
     /// <summary>
     /// Build the generated source for a type.
@@ -61,6 +63,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         baseList.Add("global::Csla.Server.IDataPortalOperationMapping");
       if (emitNamedMapping)
         baseList.Add("global::Csla.Server.IDataPortalOperationNamedMapping");
+      if (!type.IsAbstract)
+        baseList.Add(MappingScopeType);
 
       writer.WriteLine($"{type.TypeDeclaration} : {string.Join(", ", baseList)}");
       OpenBlock(writer);
@@ -68,6 +72,12 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       AppendOperationsInterface(writer, model, memberNames);
       writer.WriteLineNoTabs(string.Empty);
       AppendExplicitImplementations(writer, model, memberNames);
+
+      if (!type.IsAbstract)
+      {
+        writer.WriteLineNoTabs(string.Empty);
+        AppendMappingScope(writer, model, emitMapping && emitNamedMapping);
+      }
 
       if (emitMapping)
       {
@@ -106,10 +116,66 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// </summary>
     public static (List<OperationMethodModel> Selected, List<OperationCollision> Collisions)
       SelectNamedDispatchMethods(IEnumerable<OperationMethodModel> methods)
+      => SelectByOperationName(methods.Where(m => m.CanDispatchByName));
+
+    /// <summary>
+    /// Like <see cref="SelectNamedDispatchMethods"/>, for the methods whose
+    /// operation name is computed at run time because their criteria types
+    /// use a type parameter. Methods with the same criteria types share the
+    /// name whatever the type argument, so they are selected the same way.
+    /// A selected method is dropped when, for some type argument, its name
+    /// could equal that of another method of the type with other criteria
+    /// types (for example Fetch(MyCriteria&lt;T&gt;) and
+    /// Fetch(MyCriteria&lt;int&gt;) when T is int), so the call is left to
+    /// reflection-based dispatch.
+    /// </summary>
+    private static List<OperationMethodModel> SelectRuntimeNamedDispatchMethods(IReadOnlyList<OperationMethodModel> methods)
+    {
+      // Methods with the same criteria types share the name whatever the
+      // type argument and were chosen between above. Comparing criteria
+      // types, not operation names, also catches a constant name that equals
+      // this method's compile-time name, such as Fetch(MyCriteria<N.T>)
+      // next to Fetch(MyCriteria<T>).
+      var (selected, _) = SelectByOperationName(methods.Where(m => m.CanDispatchByRuntimeName));
+      return selected
+        .Where(m => !methods.Any(other => !HasSameCriteriaTypes(other, m) && CouldShareOperationName(m, other)))
+        .ToList();
+    }
+
+    /// <summary>
+    /// For some type argument the two methods could have the same operation
+    /// name. The run-time name of <paramref name="method"/> is its known
+    /// prefix, at least one character of type parameter keys, and its known
+    /// suffix. A constant name can only equal it when it has that shape. Two
+    /// run-time names can only be equal when one known prefix starts the
+    /// other and one known suffix ends the other. Comparing the whole name,
+    /// not each criteria type key, keeps this sound when a key contains an
+    /// underscore.
+    /// </summary>
+    private static bool CouldShareOperationName(OperationMethodModel method, OperationMethodModel other)
+    {
+      var prefix = method.OperationNamePrefix;
+      var suffix = method.OperationNameSuffix;
+      if (!other.CriteriaParameters.Any(p => p.ContainsTypeParameter))
+      {
+        var name = other.OperationName;
+        return name.Length > prefix.Length + suffix.Length
+          && name.StartsWith(prefix, StringComparison.Ordinal)
+          && name.EndsWith(suffix, StringComparison.Ordinal);
+      }
+
+      return (other.OperationNamePrefix.StartsWith(prefix, StringComparison.Ordinal)
+          || prefix.StartsWith(other.OperationNamePrefix, StringComparison.Ordinal))
+        && (other.OperationNameSuffix.EndsWith(suffix, StringComparison.Ordinal)
+          || suffix.EndsWith(other.OperationNameSuffix, StringComparison.Ordinal));
+    }
+
+    private static (List<OperationMethodModel> Selected, List<OperationCollision> Collisions)
+      SelectByOperationName(IEnumerable<OperationMethodModel> methods)
     {
       var selected = new List<OperationMethodModel>();
       var collisions = new List<OperationCollision>();
-      foreach (var group in methods.Where(m => m.CanDispatchByName).GroupBy(m => m.OperationName))
+      foreach (var group in methods.GroupBy(m => m.OperationName))
       {
         var ordered = group.ToList();
         var winner = ordered[0];
@@ -234,14 +300,17 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         // called by reflection-based dispatch when no other method matches;
         // it is dispatched only when it is the only method of its kind.
         if (all.Count == 1 && all[0].TakesCriteriaArray && all[0].Parameters[0].IsParams && all[0].CanCall)
-          methods.Add(new CriteriaDispatch(all[0], RequireExactTypes: false, [], []));
+          methods.Add(new CriteriaDispatch(all[0], RequireExactTypes: false, [], [], AcceptsNulls: false));
 
         if (methods.Count > 0)
           byKind.Add((kind, methods));
       }
 
       if (byKind.Count > 0)
+      {
+        AppendKnowsAllOperationsGate(writer, model, "operationType");
         writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
+      }
 
       var candidateIndex = 0;
       var isFirst = true;
@@ -251,7 +320,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         isFirst = false;
         OpenBlock(writer);
         foreach (var dispatch in methods)
-          AppendDispatch(writer, dispatch.Method, memberNames[dispatch.Method], candidateIndex++, byName: false, dispatch.RequireExactTypes, dispatch.Excluding, dispatch.ExcludingUnlessExact);
+          AppendDispatch(writer, dispatch.Method, memberNames[dispatch.Method], candidateIndex++, byName: false, dispatch.RequireExactTypes, dispatch.Excluding, dispatch.ExcludingUnlessExact, dispatch.AcceptsNulls);
         CloseBlock(writer);
       }
 
@@ -264,10 +333,12 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     /// reflection-based dispatch when the criteria match a method in
     /// <see cref="Excluding"/>, or match a method in
     /// <see cref="ExcludingUnlessExact"/> without matching this method's
-    /// criteria types exactly.
+    /// criteria types exactly. When <see cref="AcceptsNulls"/> is true, null
+    /// criteria values are passed to the method's reference type and
+    /// <see cref="Nullable{T}"/> parameters.
     /// </summary>
     private sealed record CriteriaDispatch(OperationMethodModel Method, bool RequireExactTypes,
-      IReadOnlyList<OperationMethodModel> Excluding, IReadOnlyList<OperationMethodModel> ExcludingUnlessExact);
+      IReadOnlyList<OperationMethodModel> Excluding, IReadOnlyList<OperationMethodModel> ExcludingUnlessExact, bool AcceptsNulls);
 
     /// <summary>
     /// Decides when generated dispatch can call a method for the criteria
@@ -325,8 +396,56 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         }
       }
 
-      return new CriteriaDispatch(method, requireExactTypes, excluding, requireExactTypes ? [] : excludingUnlessExact);
+      excludingUnlessExact = requireExactTypes ? [] : excludingUnlessExact;
+
+      // A method whose criteria are null-disjoint from every competitor
+      // never competes with another method, so it has no type checks that
+      // need the pattern variables a null value would not bind.
+      var acceptsNulls = AcceptsNullCriteria(method, all)
+        && !requireExactTypes && excluding.Count == 0 && excludingUnlessExact.Count == 0;
+
+      return new CriteriaDispatch(method, requireExactTypes, excluding, excludingUnlessExact, acceptsNulls);
     }
+
+    /// <summary>
+    /// Reflection-based dispatch matches a null criteria value to an object,
+    /// class, interface, array or <see cref="Nullable{T}"/> parameter, with
+    /// scores that differ from those for non-null values (null scores 2 for
+    /// object and 1 for string, so Fetch(object) wins over Fetch(string)).
+    /// Generated dispatch passes null to the method only when no criteria,
+    /// null or not, can match both the method and any other method of the
+    /// kind with the same criteria count: at some position the parameter
+    /// types cannot share a value and they do not both accept null. Then the
+    /// method is the only one reflection could select. Methods with the same
+    /// criteria types tie on criteria scores and are chosen by
+    /// <see cref="SelectNamedDispatchMethods"/>.
+    /// </summary>
+    private static bool AcceptsNullCriteria(OperationMethodModel method, List<OperationMethodModel> all)
+    {
+      if (!method.CriteriaParameters.Any(p => p.AcceptsNull))
+        return false;
+
+      foreach (var other in all)
+      {
+        if (ReferenceEquals(other, method) || other.CriteriaCount != method.CriteriaCount || HasSameCriteriaTypes(other, method))
+          continue;
+
+        var isNullDisjoint = other.CriteriaParameters.Zip(method.CriteriaParameters,
+          (o, m) => !CanOverlap(o, m) && !(MayMatchNull(o) && m.AcceptsNull)).Any(d => d);
+        if (!isNullDisjoint)
+          return false;
+      }
+      return true;
+    }
+
+    /// <summary>
+    /// Reflection-based dispatch may match a null value to the parameter. A
+    /// type parameter may be a reference type at run time, and reflection
+    /// matches null to ref, out and in parameters of any type.
+    /// </summary>
+    private static bool MayMatchNull(OperationParameterModel parameter)
+      => parameter.AcceptsNull || parameter.RefKindPrefix.Length > 0
+        || parameter.Category is CriteriaTypeCategory.Unknown or CriteriaTypeCategory.TypeParameter;
 
     private static int MinScore(OperationMethodModel method)
       => method.CriteriaParameters.Sum(p => p.IsNullableValueType ? 2 : p.IsExactTypeMatch ? 3 : IsObject(p) ? 1 : 2)
@@ -413,12 +532,20 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       var selected = SelectNamedDispatchMethods(model.Methods).Selected
         .Where(m => m.CanCall && !model.UnresolvedKinds.Contains(m.Kind))
         .ToList();
+      var runtimeNamed = SelectRuntimeNamedDispatchMethods(model.Methods)
+        .Where(m => m.CanCall && !model.UnresolvedKinds.Contains(m.Kind))
+        .ToList();
+      if (selected.Count > 0 || runtimeNamed.Count > 0)
+      {
+        AppendKnowsAllOperationsGate(writer, model, "operationName");
+        writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
+      }
+
+      var candidateIndex = 0;
       if (selected.Count > 0)
       {
-        writer.WriteLine($"var {OperationsLocal} = ({OperationDiscovery.OperationsInterfaceName})this;");
         writer.WriteLine("switch (operationName)");
         OpenBlock(writer);
-        var candidateIndex = 0;
         foreach (var method in selected)
         {
           writer.WriteLine($"case \"{method.OperationName}\":");
@@ -430,12 +557,61 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         CloseBlock(writer);
       }
 
+      // Criteria types that use a type parameter give an operation name
+      // that depends on the type argument, so it is computed at run time,
+      // once per constructed type. No other method of the type can have that
+      // name.
+      for (var i = 0; i < runtimeNamed.Count; i++)
+      {
+        var method = runtimeNamed[i];
+        var field = OperationNameFieldPrefix + i;
+        writer.WriteLine($"if (operationName == ({field} ?? ({field} = {method.RuntimeOperationNameExpression})))");
+        OpenBlock(writer);
+        AppendDispatch(writer, method, memberNames[method], candidateIndex++, byName: true, requireExactTypes: false);
+        CloseBlock(writer);
+      }
+
       writer.WriteLine("throw new global::Csla.Server.DataPortalOperationNotSupportedException(operationName, criteria);");
       CloseBlock(writer);
+
+      if (runtimeNamed.Count > 0)
+      {
+        writer.WriteLineNoTabs(string.Empty);
+        for (var i = 0; i < runtimeNamed.Count; i++)
+          writer.WriteLine($"private static string? {OperationNameFieldPrefix}{i};");
+      }
     }
 
+    /// <summary>
+    /// Leaves every call to reflection when the generated mapping doesn't
+    /// know all operation methods of the object: it is of a subclass that
+    /// declares operation methods without generated code of its own, and
+    /// reflection may choose one of them for any call, including a method
+    /// that hides one of this type's.
+    /// </summary>
+    private static void AppendKnowsAllOperationsGate(IndentedTextWriter writer, OperationTypeModel model, string operationArgument)
+    {
+      writer.WriteLine($"if (!{KnowsAllOperationsCall(model)})");
+      writer.Indent++;
+      writer.WriteLine($"throw new global::Csla.Server.DataPortalOperationNotSupportedException({operationArgument}, criteria);");
+      writer.Indent--;
+    }
+
+    /// <summary>
+    /// Implements IDataPortalOperationMappingScope, so the data portal skips
+    /// the generated mappings, rather than calling them and catching their
+    /// exception, for a subclass they don't fully know. When one of the
+    /// mappings is hand-written, the data portal always calls both, and the
+    /// generated one leaves the call to reflection itself.
+    /// </summary>
+    private static void AppendMappingScope(IndentedTextWriter writer, OperationTypeModel model, bool generatesBothMappings)
+      => writer.WriteLine($"bool {MappingScopeType}.KnowsAllOperations() => {(generatesBothMappings ? KnowsAllOperationsCall(model) : "true")};");
+
+    private static string KnowsAllOperationsCall(OperationTypeModel model)
+      => $"{HelperType}.KnowsAllOperations(typeof({model.Type.FullyQualifiedName}), this)";
+
     private static void AppendDispatch(IndentedTextWriter writer, OperationMethodModel method, string memberName, int candidateIndex, bool byName, bool requireExactTypes,
-      IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null)
+      IReadOnlyList<OperationMethodModel>? excluding = null, IReadOnlyList<OperationMethodModel>? excludingUnlessExact = null, bool acceptsNulls = false)
     {
       var criteria = method.CriteriaParameters.ToList();
       var conditions = new List<string>();
@@ -454,7 +630,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var parameter = criteria[i];
           var variable = CriteriaVariable(candidateIndex, i);
-          if (byName && parameter.AcceptsNull)
+          if ((byName || acceptsNulls) && parameter.AcceptsNull)
           {
             conditions.Add($"(criteria[{i}] is null || criteria[{i}] is {parameter.PatternTypeDisplay})");
           }
@@ -512,7 +688,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         {
           var i = criteriaIndex++;
           string argument;
-          if (byName && parameter.AcceptsNull)
+          if ((byName || acceptsNulls) && parameter.AcceptsNull)
           {
             argument = parameter.IsNullableValueType
               ? $"({parameter.TypeDisplay})criteria[{i}]"

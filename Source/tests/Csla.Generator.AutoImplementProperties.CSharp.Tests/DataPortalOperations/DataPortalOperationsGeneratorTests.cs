@@ -4,6 +4,7 @@
 //     Website: https://cslanet.com
 // </copyright>
 //-----------------------------------------------------------------------
+using AwesomeAssertions;
 using Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations;
 
 namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperations
@@ -995,6 +996,408 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalOperatio
 
             [Create]
             private void Create([Inject] int? count, [Inject] IDal? dal) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria are dispatched when only one method can take them")]
+    public async Task NullCriteriaSingleMethod()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public interface IParent { }
+
+          public partial class LineItem : Csla.BusinessBase<LineItem>
+          {
+            [CreateChild]
+            private void CreateChild(IParent parent, object sibling) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria are left to reflection when another method can take them")]
+    public async Task NullCriteriaWithOverlappingCompetitor()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(string name) { }
+
+            [Fetch]
+            private void Fetch(object key) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria are dispatched when methods differ at a value type position")]
+    public async Task NullCriteriaDisjointAtValuePosition()
+    {
+      var source = """
+        using Csla;
+        using System;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(int id, string name) { }
+
+            [Fetch]
+            private void Fetch(Guid id, string name) { }
+
+            [Fetch]
+            private void Fetch(string name, string region) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Null criteria for nullable value type and in parameters")]
+    public async Task NullableValueTypeAndInCriteria()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class PersonEdit : Csla.BusinessBase<PersonEdit>
+          {
+            [Fetch]
+            private void Fetch(int? id, in string name) { }
+
+            [Create]
+            private void Create(in int? id) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Criteria using a type parameter are dispatched by a name computed at run time, so a subclass without operation methods needs no code")]
+    public async Task SubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public class MyCriteria<T> { }
+
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Create, RunLocal]
+            protected virtual void Create(MyCriteria<T> criteria) { }
+
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Operation names computed at run time for type parameter criteria in any position, unless another method could share the name")]
+    public async Task TypeParameterCriteriaNames()
+    {
+      var source = """
+        using Csla;
+        using System.Collections.Generic;
+
+        namespace TestApp
+        {
+          public class MyCriteria<T> { }
+
+          namespace Other
+          {
+            public class T { }
+          }
+
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            // Dispatched by runtime names: the names always differ from each
+            // other (they end in "_Int32" and "_String"), and from the names
+            // "Create" and "Create__Int32".
+            [Create]
+            protected void Create() { }
+
+            [Create]
+            protected void Create(MyCriteria<T> criteria, int id) { }
+
+            [Create]
+            protected void Create(MyCriteria<T> criteria, string name) { }
+
+            [Create]
+            protected void Create(int id) { }
+
+            // Left to reflection: Fetch(MyCriteria<int>) has the same name when T is int.
+            [Fetch]
+            protected void Fetch(MyCriteria<T> criteria) { }
+
+            [Fetch]
+            protected void Fetch(MyCriteria<int> criteria) { }
+
+            // Type parameter criteria between constant ones.
+            [Fetch]
+            protected void Fetch(int id, MyCriteria<T> criteria, string name) { }
+
+            // Execute(T) is left to reflection: its name, "Execute__" followed
+            // by the key of T, could be Execute(MyCriteria<int>)'s (the check
+            // does not use the constraints on T).
+            [Execute]
+            protected void Execute(T item) { }
+
+            [Execute]
+            protected void Execute(MyCriteria<int> criteria) { }
+
+            // Left to reflection: typeof cannot name a type using dynamic.
+            [Delete]
+            protected void Delete(Dictionary<T, dynamic> items) { }
+
+            // Dispatched by a runtime name: it starts differently from the one above.
+            [Delete]
+            protected void Delete(MyCriteria<T>[] items) { }
+
+            // Dispatched by a runtime name, next to the inherited Child_Create,
+            // whose name "CreateChild" is shorter than the known part of this one.
+            [CreateChild]
+            protected void CreateChild(MyCriteria<T> criteria) { }
+
+            // Insert(MyCriteria<T>) is left to reflection: Insert(MyCriteria<Other.T>)
+            // has the same compile-time name, and the same name at run time
+            // when T is Other.T.
+            [Insert]
+            protected void Insert(MyCriteria<T> criteria) { }
+
+            [Insert]
+            protected void Insert(MyCriteria<Other.T> criteria) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Non-partial subclass without operation methods generates nothing")]
+    public async Task NonPartialSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Abstract subclass without operation methods generates nothing")]
+    public async Task AbstractSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public abstract partial class CustomerBase<T> : AppBase<T>
+            where T : CustomerBase<T>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass without operation methods of a base without a mapping generates nothing")]
+    public async Task SubclassOfBaseWithoutMapping()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public abstract partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass without operation methods of a base declaring private operation methods generates nothing")]
+    public async Task SubclassOfBaseWithPrivateOperations()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          public class MyCriteria<T> { }
+
+          public partial class AppBase<T> : Csla.BusinessBase<T>
+            where T : AppBase<T>
+          {
+            [Create, RunLocal]
+            protected virtual void Create(MyCriteria<T> criteria) { }
+
+            [Fetch]
+            private void Fetch(int id) { }
+          }
+
+          public partial class Customer : AppBase<Customer>
+          {
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Deep hierarchy of partial classes is analyzed once per class")]
+    public void DeepHierarchy()
+    {
+      // Each class examined its base classes again for every class below
+      // it, which took time exponential in the depth of the hierarchy.
+      var builder = new System.Text.StringBuilder();
+      builder.AppendLine("using Csla;");
+      builder.AppendLine("namespace TestApp");
+      builder.AppendLine("{");
+      builder.AppendLine("  public partial class Level0 : Csla.BusinessBase<Level0>");
+      builder.AppendLine("  {");
+      builder.AppendLine("    [Fetch]");
+      builder.AppendLine("    private void Fetch(int id) { }");
+      builder.AppendLine("  }");
+      for (var i = 1; i <= 40; i++)
+        builder.AppendLine($"  public partial class Level{i} : Level{i - 1} {{ }}");
+      builder.AppendLine("  public partial class Plain0 { }");
+      for (var i = 1; i <= 40; i++)
+        builder.AppendLine($"  public partial class Plain{i} : Plain{i - 1} {{ }}");
+      builder.AppendLine("}");
+
+      var (driver, compilation) = DataPortalOperationsTestHelper<IncrementalDataPortalOperationsGenerator>.Setup(builder.ToString());
+      var result = driver.RunGenerators(compilation).GetRunResult();
+
+      result.Diagnostics.Should().BeEmpty();
+      result.GeneratedTrees.Select(t => System.IO.Path.GetFileName(t.FilePath))
+        .Should().Equal("TestApp.Level0.DataPortalOperations.g.cs");
+    }
+
+    [TestMethod(DisplayName = "Record subclass without operation methods generates nothing, so its subclass does not hide an operations interface")]
+    public async Task RecordSubclassWithoutOperations()
+    {
+      var source = """
+        using Csla;
+        using System;
+        using System.Threading.Tasks;
+
+        namespace TestApp
+        {
+          public partial record MappedRecordBase : Csla.Server.IDataPortalOperationMapping
+          {
+            Task Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(Type operationType, bool isSync, object?[]? criteria, IServiceProvider serviceProvider)
+              => throw new Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
+          }
+
+          public partial record Mid : MappedRecordBase
+          {
+            [Fetch]
+            private void Fetch<T>(T id) { }
+          }
+
+          public partial record Leaf : Mid
+          {
+            [Fetch]
+            private void Fetch(string name) { }
+          }
+        }
+        """;
+
+      await TestHelperVerify(source);
+    }
+
+    [TestMethod(DisplayName = "Subclass without operation methods keeps a hand-written base mapping, and its subclass does not hide an operations interface")]
+    public async Task SubclassOfHandWrittenMapping()
+    {
+      var source = """
+        using Csla;
+        using System;
+        using System.Threading.Tasks;
+
+        namespace TestApp
+        {
+          public class MappedBase<T> : Csla.BusinessBase<T>, Csla.Server.IDataPortalOperationMapping
+            where T : MappedBase<T>
+          {
+            [Fetch]
+            protected void Fetch(int id) { }
+
+            Task Csla.Server.IDataPortalOperationMapping.InvokeOperationAsync(Type operationType, bool isSync, object?[]? criteria, IServiceProvider serviceProvider)
+              => throw new Csla.Server.DataPortalOperationNotSupportedException(operationType, criteria);
+          }
+
+          public partial class Customer<T> : MappedBase<T>
+            where T : Customer<T>
+          {
+          }
+
+          public partial class PreferredCustomer : Customer<PreferredCustomer>
+          {
+            [Fetch]
+            private void Fetch(string name) { }
           }
         }
         """;

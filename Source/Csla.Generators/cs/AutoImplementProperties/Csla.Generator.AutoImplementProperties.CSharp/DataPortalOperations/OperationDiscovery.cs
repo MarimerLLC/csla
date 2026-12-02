@@ -471,6 +471,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
       var parameters = method.Parameters.Select(BuildParameter).ToArray();
       var criteriaKeys = parameters.Where(p => !p.IsInjected).Select(p => p.TypeKey).ToArray();
       var operationName = criteriaKeys.Length == 0 ? kind : kind + "__" + string.Join("_", criteriaKeys);
+      var (runtimeNameExpression, operationNamePrefix, operationNameSuffix) = GetRuntimeOperationName(method, kind, operationName);
 
       return new OperationMethodModel
       {
@@ -481,6 +482,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         IsAsync = IsAwaitable(method.ReturnType),
         Parameters = new EquatableArray<OperationParameterModel>(parameters),
         OperationName = operationName,
+        RuntimeOperationNameExpression = runtimeNameExpression,
+        OperationNamePrefix = operationNamePrefix,
+        OperationNameSuffix = operationNameSuffix,
         RunLocal = HasAttribute(method, RunLocalAttributeName),
         NoExtension = HasAttribute(method, NoDataPortalExtensionAttributeName),
         CanCall = CanNameSignature(method),
@@ -597,6 +601,111 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
 
       return typeSymbol.MetadataName;
     }
+
+    /// <summary>
+    /// For a method whose criteria types use a type parameter, the operation
+    /// name depends on the type argument, so generated named dispatch
+    /// computes it at run time, the way the data portal does. Returns a C#
+    /// expression that computes the name, or null when the name is a
+    /// compile-time constant or a criteria type that uses a type parameter
+    /// also uses dynamic (typeof cannot name it). Also returns the start and
+    /// the end of the name that are known at compile time (the whole name
+    /// and an empty string for a constant name), which other methods' names
+    /// are compared with to rule out a shared name at run time.
+    /// </summary>
+    private static (string? Expression, string Prefix, string Suffix) GetRuntimeOperationName(IMethodSymbol method, string kind, string operationName)
+    {
+      var criteriaTypes = method.Parameters.Where(p => !IsInjected(p)).Select(p => p.Type).ToList();
+      if (!criteriaTypes.Any(ContainsTypeParameter))
+        return (null, operationName, string.Empty);
+
+      var template = new StringBuilder(kind).Append("__");
+      var parts = new List<string>();
+      var literal = new StringBuilder(kind).Append("__");
+      var canName = true;
+      for (var i = 0; i < criteriaTypes.Count; i++)
+      {
+        var type = criteriaTypes[i];
+        if (i > 0)
+        {
+          template.Append('_');
+          literal.Append('_');
+        }
+        AppendOperationTypeKeyTemplate(type, template);
+
+        if (!ContainsTypeParameter(type))
+        {
+          literal.Append(GetOperationTypeKey(type));
+          continue;
+        }
+
+        canName &= !ContainsDynamic(type);
+        if (literal.Length > 0)
+          parts.Add(SymbolDisplay.FormatLiteral(literal.ToString(), quote: true));
+        literal.Clear();
+        parts.Add($"global::Csla.Server.DataPortalOperationHelper.GetOperationTypeKey(typeof({type.ToDisplayString(PatternFormat)}))");
+      }
+      if (literal.Length > 0)
+        parts.Add(SymbolDisplay.FormatLiteral(literal.ToString(), quote: true));
+
+      var text = template.ToString();
+      return (canName ? string.Join(" + ", parts) : null,
+        text.Substring(0, text.IndexOf(TypeParameterPlaceholder)),
+        text.Substring(text.LastIndexOf(TypeParameterPlaceholder) + 1));
+    }
+
+    /// <summary>
+    /// Stands for the key of a type parameter, which is only known at run
+    /// time, in <see cref="AppendOperationTypeKeyTemplate"/>.
+    /// </summary>
+    private const char TypeParameterPlaceholder = '\0';
+
+    /// <summary>
+    /// Appends the type key of <see cref="GetOperationTypeKey"/>, with
+    /// <see cref="TypeParameterPlaceholder"/> in place of the key of each
+    /// type parameter.
+    /// </summary>
+    private static void AppendOperationTypeKeyTemplate(ITypeSymbol type, StringBuilder builder)
+    {
+      if (type is ITypeParameterSymbol)
+      {
+        builder.Append(TypeParameterPlaceholder);
+      }
+      else if (type is IArrayTypeSymbol arrayType)
+      {
+        AppendOperationTypeKeyTemplate(arrayType.ElementType, builder);
+        builder.Append("Array");
+      }
+      else if (type.TypeKind == TypeKind.Dynamic)
+      {
+        builder.Append("Object");
+      }
+      else if (type is INamedTypeSymbol { IsGenericType: true } namedType)
+      {
+        builder.Append(namedType.MetadataName.Replace('`', '_')).Append('_');
+        var typeArguments = new List<ITypeSymbol>();
+        CollectTypeArguments(namedType, typeArguments);
+        for (var i = 0; i < typeArguments.Count; i++)
+        {
+          if (i > 0)
+            builder.Append('_');
+          AppendOperationTypeKeyTemplate(typeArguments[i], builder);
+        }
+      }
+      else
+      {
+        builder.Append(type.MetadataName);
+      }
+    }
+
+    private static bool ContainsDynamic(ITypeSymbol type) => type switch
+    {
+      { TypeKind: TypeKind.Dynamic } => true,
+      IArrayTypeSymbol array => ContainsDynamic(array.ElementType),
+      INamedTypeSymbol named => named.TypeArguments.Any(ContainsDynamic)
+        || (named.ContainingType is not null && ContainsDynamic(named.ContainingType)),
+      _ => false
+    };
 
     private static void CollectTypeArguments(INamedTypeSymbol type, List<ITypeSymbol> typeArguments)
     {

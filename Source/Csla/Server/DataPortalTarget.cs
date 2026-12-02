@@ -37,8 +37,15 @@ namespace Csla.Server
       : base(obj)
     {
       _target = obj as IDataPortalTarget;
-      _operationMapping = obj as IDataPortalOperationMapping;
-      _namedMapping = obj as IDataPortalOperationNamedMapping;
+      // Generated mappings that don't know all of the object's operation
+      // methods (a subclass that declares its own but isn't partial) are not
+      // used, so reflection-based dispatch decides without a first-chance
+      // DataPortalOperationNotSupportedException.
+      if (obj is not IDataPortalOperationMappingScope scope || scope.KnowsAllOperations())
+      {
+        _operationMapping = obj as IDataPortalOperationMapping;
+        _namedMapping = obj as IDataPortalOperationNamedMapping;
+      }
       _applicationContext = applicationContext;
       _waitForIdleTimeout = TimeSpan.FromSeconds(cslaOptions.DefaultWaitForIdleTimeoutInSeconds);
 

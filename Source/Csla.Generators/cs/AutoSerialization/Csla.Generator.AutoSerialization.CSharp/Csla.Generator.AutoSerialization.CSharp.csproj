@@ -27,7 +27,6 @@
     <!-- Add these properties for correct NuGet consumption -->
     <IsPackable>true</IsPackable>
     <DevelopmentDependency>false</DevelopmentDependency>
-    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.9.2" PrivateAssets="all" />

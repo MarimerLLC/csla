@@ -21,12 +21,12 @@ jobs:
       id-token: write # required for NuGet trusted publishing (OIDC)
 
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
       with:
         fetch-depth: 0
 
     - name: Install .NET Core
-      uses: actions/setup-dotnet@v4
+      uses: actions/setup-dotnet@v6
       with:
         dotnet-version: '10.0.x'
         global-json-file: Source/global.json

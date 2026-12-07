@@ -4,11 +4,24 @@ CSLA 10 is a substantial update to CSLA .NET, adding support for .NET 10 and inc
 
 For detailed migration guidance, see [Upgrading to CSLA 10](docs/Upgrading%20to%20CSLA%2010.md).
 
-## CSLA .NET version 10.2.1 release
+## CSLA .NET version 10.3.0 release
 
-A security patch release. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.2.1).
+A maintenance release with source generator and data portal fixes and a security update. Version 10.2.1 was planned as a security patch but was never published; its change is included here. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.3.0).
 
 ### Changes
+
+**Source Generators**
+
+* [#5042](https://github.com/MarimerLLC/csla/issues/5042) `[CslaImplementProperties]` and `[CslaImplementPropertiesInterface<T>]` keep the type parameters of a generic class (`partial class PersonBase<T>`), so its partial properties are implemented, and properties typed as a type parameter (`T`, `T?`, `T[]`) get that type ([#5044](https://github.com/MarimerLLC/csla/pull/5044))
+  * Generated file names include the namespace, the containing types and the generic arity (`Sales.Order.g.cs`, `Foo-1.g.cs`). Classes with the same name in different namespaces, or `Foo` and `Foo<T>`, no longer collide. Before, the collision made the generator fail and produce nothing for the whole project ([#5173](https://github.com/MarimerLLC/csla/discussions/5173))
+  * Classes nested in other types are generated inside partial declarations of those types
+  * The `GetProperty`/`SetProperty`/`LoadProperty`/`ReadProperty` methods are chosen from the nearest CSLA base class, found through any intermediate base classes, instead of only the direct base class's name. A class with no CSLA base class gets nothing generated
+  * `[CslaImplementPropertiesInterface<T>]` works with an interface declared in another file
+  * `[AutoSerializable]` keeps the type parameters of a generic type, or one nested in a generic type, and serializes members typed as a type parameter with that type
+
+**Data Portal**
+
+* [#5155](https://github.com/MarimerLLC/csla/issues/5155) Saving, deleting or executing an `[ObjectFactory]` object through a remote data portal no longer fails on the client with `Factory type or assembly could not be loaded` when the client doesn't reference the factory assembly. This regression shipped in 10.0.0 through 10.2.0. With the local data portal, a missing factory type on save, delete or execute now surfaces as a `DataPortalException`, the same as fetch and create ([#5160](https://github.com/MarimerLLC/csla/pull/5160))
 
 **Security and Dependencies**
 

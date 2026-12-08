@@ -52,7 +52,7 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <PackageReference Include="SourceGear.sqlite3" Version="3.53.4" />
-    <PackageReference Include="System.Data.SQLite" Version="2.0.4" />
+    <PackageReference Include="System.Data.SQLite" Version="2.0.5" />
     <PackageReference Include="System.Resources.Extensions" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="$(DotNetPackageVersion)" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="$(DotNetPackageVersion)" />

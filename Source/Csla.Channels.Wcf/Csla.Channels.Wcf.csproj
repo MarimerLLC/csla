@@ -59,11 +59,11 @@
        that have known high severity advisories (NU1903), so reference a patched version of the package
        from the servicing band that matches each target framework. -->
   <ItemGroup Condition="'$(TargetFramework)'=='net10.0'">
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)'=='net11.0'">
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.1" />
   </ItemGroup>
 
 </Project>

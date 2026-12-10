@@ -6,7 +6,22 @@ For detailed migration guidance, see [Upgrading to CSLA 10](docs/Upgrading%20to%
 
 ## CSLA .NET version 10.3.0 release
 
-A maintenance release with source generator and data portal fixes and a security update. Version 10.2.1 was planned as a security patch but was never published; its change is included here. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.3.0).
+A maintenance release with source generator and data portal fixes and security updates. Version 10.2.1 was planned as a security patch but was never published; its change is included here. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.3.0).
+
+### Upgrade Notes
+
+To fix vulnerable transitive dependencies ([#5192](https://github.com/MarimerLLC/csla/issues/5192)), some CSLA packages now depend on newer patch versions of Microsoft packages:
+
+| CSLA package | Target frameworks | Now requires |
+|---|---|---|
+| `Csla.Blazor` | net10.0 | `Microsoft.AspNetCore.Components`, `.Web` and `.Authorization` 10.0.16, and through them `Microsoft.Extensions.*` 10.0.16 (for example `Configuration`, `Configuration.Binder`, `DependencyInjection`, `Options`, `Logging.Abstractions`) |
+| `Csla.Blazor.WebAssembly` | net10.0 | `Microsoft.AspNetCore.Components.WebAssembly` 10.0.16, and through it `Microsoft.Extensions.*` 10.0.16 (including `Configuration.Json`) |
+| `Csla.Blazor.WebAssembly` | net8.0, net9.0, net10.0 | `System.Net.Http.Json` and `System.Text.Json` 10.0.16 |
+| `Csla.Channels.Wcf` | net8.0, net9.0, net10.0 | `Microsoft.Bcl.Cryptography` 10.0.16; `Microsoft.AspNetCore.WebUtilities` 2.3.15 (net8.0, net9.0) or 10.0.16 (net10.0) |
+
+If your project references one of these packages directly at a lower version, for example `Microsoft.Extensions.Configuration` 10.0.0, restore fails with `NU1605: Detected package downgrade`. To fix it, raise your reference to at least the version above, or remove it and let CSLA bring in the package. See [Upgrading to CSLA 10](docs/Upgrading%20to%20CSLA%2010.md#minimum-package-versions-from-1030-security-updates) for an example.
+
+These advisories also cover the .NET and ASP.NET Core runtimes, so deploy server and desktop apps on the .NET 10.0.16 runtime or later. Updating the CSLA packages doesn't patch the runtime your app runs on.
 
 ### Changes
 
@@ -26,6 +41,10 @@ A maintenance release with source generator and data portal fixes and a security
 **Security and Dependencies**
 
 * [#4982](https://github.com/MarimerLLC/csla/issues/4982) Reference patched `System.Security.Cryptography.Xml` versions in `Csla.Channels.Wcf` (8.0.5, 9.0.22 and 10.0.14) for CVE-2026-96958, CVE-2026-96959 and CVE-2026-96960, high severity .NET denial of service vulnerabilities ([#4984](https://github.com/MarimerLLC/csla/pull/4984))
+* [#5192](https://github.com/MarimerLLC/csla/issues/5192) Update dependencies that had known vulnerabilities ([#5193](https://github.com/MarimerLLC/csla/pull/5193)); see [Upgrade Notes](#upgrade-notes) for the effect on your projects
+  * `Csla.Blazor` and `Csla.Blazor.WebAssembly` (net10.0): `Microsoft.AspNetCore.Components*` 10.0.0 → 10.0.16, which removes `Microsoft.Extensions.Validation` 10.0.0 ([CVE-2026-136568](https://github.com/advisories/GHSA-rqwp-67g9-2w53), high severity ASP.NET Core denial of service)
+  * `Csla.Blazor.WebAssembly`: `System.Net.Http.Json` 10.0.0 → 10.0.16, which removes `System.Text.Json` 10.0.0 on net8.0 and net9.0 ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg), high severity .NET denial of service)
+  * `Csla.Channels.Wcf`: reference patched `Microsoft.Bcl.Cryptography` 10.0.16 ([CVE-2026-128145](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)) and `Microsoft.AspNetCore.WebUtilities` 2.3.15 / 10.0.16 ([CVE-2026-118750](https://github.com/advisories/GHSA-6527-9fp8-r4x6), moderate severity ASP.NET Core denial of service) directly, because the current CoreWCF and `Microsoft.IdentityModel.Tokens` releases still depend on the vulnerable versions
 
 ## CSLA .NET version 10.2.0 release
 

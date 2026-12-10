@@ -19,7 +19,7 @@ To fix vulnerable transitive dependencies ([#5192](https://github.com/MarimerLLC
 | `Csla.Blazor.WebAssembly` | net8.0, net9.0, net10.0 | `System.Net.Http.Json` and `System.Text.Json` 10.0.16 |
 | `Csla.Channels.Wcf` | net8.0, net9.0, net10.0 | `Microsoft.Bcl.Cryptography` 10.0.16; `Microsoft.AspNetCore.WebUtilities` 2.3.15 (net8.0, net9.0) or 10.0.16 (net10.0) |
 
-If your project references one of these packages directly at a lower version, for example `Microsoft.Extensions.Configuration` 10.0.0, restore fails with `NU1605: Detected package downgrade`. To fix it, raise your reference to at least the version above, or remove it and let CSLA bring in the package.
+If your project references one of these packages directly at a lower version, for example `Microsoft.Extensions.Configuration` 10.0.0, restore fails with `NU1605: Detected package downgrade`. To fix it, raise your reference to at least the version above, or remove it and let CSLA bring in the package. See [Upgrading to CSLA 10](docs/Upgrading%20to%20CSLA%2010.md#minimum-package-versions-from-1030-security-updates) for an example.
 
 These advisories also cover the .NET and ASP.NET Core runtimes, so deploy server and desktop apps on the .NET 10.0.16 runtime or later. Updating the CSLA packages doesn't patch the runtime your app runs on.
 

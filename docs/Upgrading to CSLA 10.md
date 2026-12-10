@@ -10,6 +10,30 @@ If you are upgrading from a version of CSLA prior to 8, you should review the [U
 
 CSLA 10 continues to support .NET Framework 4.6.2 and later, as well as modern .NET versions. CSLA 10 adds support for .NET 10.
 
+## Minimum package versions from 10.3.0 (security updates)
+
+Starting with 10.3.0, some CSLA packages require newer patch versions of Microsoft packages, to avoid dependencies with known vulnerabilities ([#5192](https://github.com/MarimerLLC/csla/issues/5192)). This affects you if you upgrade from 10.0, 10.1 or 10.2, as well as from CSLA 9:
+
+* `Csla.Blazor` and `Csla.Blazor.WebAssembly` on net10.0 require `Microsoft.AspNetCore.Components*` 10.0.16, and through them `Microsoft.Extensions.*` 10.0.16 (`Configuration`, `Configuration.Binder`, `Configuration.Json`, `DependencyInjection`, `Options`, `Logging` and others).
+* `Csla.Blazor.WebAssembly` on every target framework requires `System.Net.Http.Json` and `System.Text.Json` 10.0.16.
+* `Csla.Channels.Wcf` on net8.0, net9.0 and net10.0 requires `Microsoft.Bcl.Cryptography` 10.0.16, and `Microsoft.AspNetCore.WebUtilities` 2.3.15 (net8.0, net9.0) or 10.0.16 (net10.0).
+
+If your project references any of these packages directly at a lower version, restore fails with an error like this:
+
+```
+error NU1605: Warning As Error: Detected package downgrade: Microsoft.Extensions.Configuration from 10.0.16 to 10.0.0.
+```
+
+To fix it, raise your `PackageReference` to at least the version CSLA requires:
+
+```xml
+<PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.16" />
+```
+
+You can also remove the reference and let CSLA bring in the package. Don't suppress NU1605: that keeps the vulnerable version.
+
+The same advisories cover the .NET and ASP.NET Core runtimes, so deploy server and desktop apps on the .NET 10.0.16 runtime or later. Updating the CSLA packages doesn't patch the runtime your app runs on. See the [10.3.0 release notes](../releasenotes.md#csla-net-version-1030-release) for the advisories behind each change.
+
 ## RevalidatingInterceptor
 
 The constructor has changed and now expects an `IOptions<RevalidatingInterceptorOptions>` instance. With this new options object it is now possible to skip the revalidation of business rules during a `Delete` operation.

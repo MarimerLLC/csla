@@ -6,7 +6,7 @@ For detailed migration guidance, see [Upgrading to CSLA 10](docs/Upgrading%20to%
 
 ## CSLA .NET version 10.3.0 release
 
-A maintenance release with source generator and data portal fixes and security updates. Version 10.2.1 was planned as a security patch but was never published; its change is included here. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.3.0).
+A maintenance release with source generator, data portal, and business object fixes and security updates. Version 10.2.1 was planned as a security patch but was never published; its change is included here. The full list of changes in this release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v10.3.0).
 
 ### Upgrade Notes
 
@@ -37,6 +37,10 @@ These advisories also cover the .NET and ASP.NET Core runtimes, so deploy server
 **Data Portal**
 
 * [#5155](https://github.com/MarimerLLC/csla/issues/5155) Saving, deleting or executing an `[ObjectFactory]` object through a remote data portal no longer fails on the client with `Factory type or assembly could not be loaded` when the client doesn't reference the factory assembly. This regression shipped in 10.0.0 through 10.2.0. With the local data portal, a missing factory type on save, delete or execute now surfaces as a `DataPortalException`, the same as fetch and create ([#5160](https://github.com/MarimerLLC/csla/pull/5160))
+
+**Business Objects**
+
+* [#5188](https://github.com/MarimerLLC/csla/issues/5188) `SaveAndMergeAsync()` on a `BusinessDocumentBase<T, C>` (and view models saving a document) now merges the document's items into the caller's instance: inserted items get their saved values and identities, deleted items are removed from the deleted list, and the document is no longer dirty afterwards, so the next save no longer inserts a duplicate row or deletes a row that no longer exists ([#5194](https://github.com/MarimerLLC/csla/pull/5194))
 
 **Security and Dependencies**
 

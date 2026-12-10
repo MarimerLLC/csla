@@ -40,7 +40,8 @@ namespace Csla
     IObservableBindingList,
     INotifyCollectionChanged,
     IList<C>,
-    IBusinessDocumentBase<C>
+    IBusinessDocumentBase<C>,
+    IGraphMergeable
     where T : BusinessDocumentBase<T, C>
     where C : notnull, IEditableBusinessObject
   {
@@ -574,6 +575,20 @@ namespace Csla
     void IEditableCollection.SetParent(IParent? parent)
     {
       SetParent(parent);
+    }
+
+    #endregion
+
+    #region IGraphMergeable
+
+    void IGraphMergeable.MergeGraph(GraphMerger merger, IEditableCollection source)
+    {
+      merger.MergeBusinessDocumentItems<T, C>((T)this, (T)source);
+    }
+
+    Task IGraphMergeable.MergeGraphAsync(GraphMerger merger, IEditableCollection source)
+    {
+      return merger.MergeBusinessDocumentItemsAsync<T, C>((T)this, (T)source);
     }
 
     #endregion

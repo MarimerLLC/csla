@@ -100,6 +100,9 @@ namespace Csla.Core
             }
           }
         }
+        // a business document is also a list, and its items are not managed properties
+        if (target is IGraphMergeable document && source is IEditableCollection sourceItems)
+          document.MergeGraph(this, sourceItems);
         if (source.IsNew)
         {
           MarkNew(target);
@@ -230,6 +233,41 @@ namespace Csla.Core
       GetDeletedList<C>(target).Clear();
     }
 
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Merges the items of a business document from source into target;
+    /// <see cref="MergeGraph(IEditableBusinessObject, IEditableBusinessObject)"/>
+    /// merges its properties.
+    /// </summary>
+    /// <param name="target">Target of merge.</param>
+    /// <param name="source">Source for merge.</param>
+    internal void MergeBusinessDocumentItems<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] C>(T target, T source)
+      where T : BusinessDocumentBase<T, C>
+      where C : notnull, IEditableBusinessObject
+    {
+      var deleted = new List<C>();
+      foreach (var item in target)
+      {
+        var sourceItem = source.FirstOrDefault(_ => _.Identity == item.Identity);
+        if (sourceItem != null)
+          MergeGraph(item, sourceItem);
+        else
+          deleted.Add(item);
+      }
+
+      // add items not in target
+      foreach (var item in source)
+        if (!target.Any(_ => _.Identity == item.Identity))
+          target.Add(item);
+
+      // remove items not in source
+      foreach (var item in deleted)
+        target.Remove(item);
+
+      GetDeletedList<C>(target).Clear();
+    }
+#endif
+
     #region Async Methods
 
     /// <summary>
@@ -308,6 +346,9 @@ namespace Csla.Core
             }
           }
         }
+        // a business document is also a list, and its items are not managed properties
+        if (target is IGraphMergeable document && source is IEditableCollection sourceItems)
+          await document.MergeGraphAsync(this, sourceItems);
         if (source.IsNew)
         {
           MarkNew(target);
@@ -414,6 +455,41 @@ namespace Csla.Core
       });
       GetDeletedList<C>(target).Clear();
     }
+
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Merges the items of a business document from source into target;
+    /// <see cref="MergeGraphAsync(IEditableBusinessObject, IEditableBusinessObject)"/>
+    /// merges its properties.
+    /// </summary>
+    /// <param name="target">Target of merge.</param>
+    /// <param name="source">Source for merge.</param>
+    internal async Task MergeBusinessDocumentItemsAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] C>(T target, T source)
+      where T : BusinessDocumentBase<T, C>
+      where C : notnull, IEditableBusinessObject
+    {
+      var deleted = new List<C>();
+      foreach (var item in target)
+      {
+        var sourceItem = source.FirstOrDefault(_ => _.Identity == item.Identity);
+        if (sourceItem != null)
+          await MergeGraphAsync(item, sourceItem);
+        else
+          deleted.Add(item);
+      }
+
+      // add items not in target
+      foreach (var item in source)
+        if (!target.Any(_ => _.Identity == item.Identity))
+          target.Add(item);
+
+      // remove items not in source
+      foreach (var item in deleted)
+        target.Remove(item);
+
+      GetDeletedList<C>(target).Clear();
+    }
+#endif
 
     #endregion Async Methods
   }

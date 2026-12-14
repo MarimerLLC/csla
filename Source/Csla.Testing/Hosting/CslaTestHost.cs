@@ -35,9 +35,11 @@ namespace Csla.Testing
   /// flow that has none, so a host created inside an async method still runs as
   /// that principal once the method returns. A context manager supplied through
   /// <see cref="CslaTestHostOptions.ConfigureServices"/> only gets the principal
-  /// <see cref="Create(Action{CslaTestHostOptions})"/> assigns, which is discarded
-  /// when an async method returns; with one of those, create the host in the
-  /// method that uses it.
+  /// <see cref="Create(Action{CslaTestHostOptions})"/> assigns. If that manager
+  /// stores the user per async flow, as one deriving from
+  /// <see cref="ApplicationContextManagerAsyncLocal"/> does, the principal is
+  /// discarded when an async method returns; with one of those, create the host
+  /// in the method that uses it.
   /// </para>
   /// <example>
   /// <code>

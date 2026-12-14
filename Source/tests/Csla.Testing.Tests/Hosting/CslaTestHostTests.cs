@@ -293,9 +293,7 @@ namespace Csla.Testing.Tests.Hosting
 
 #pragma warning disable CS1998 // the point is an async method that completes synchronously
     private static async Task<CslaTestHost> CreateHostWithoutAwaitAsync(Action<CslaTestHostOptions> options)
-    {
-      return CslaTestHost.Create(options);
-    }
+      => CslaTestHost.Create(options);
 #pragma warning restore CS1998
 
     [TestMethod]

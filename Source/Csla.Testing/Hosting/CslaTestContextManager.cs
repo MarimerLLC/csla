@@ -30,7 +30,10 @@ namespace Csla.Testing
   /// Seeding happens per async flow. A principal assigned inside an async
   /// method is discarded when that method returns, so a flow that has no
   /// principal of its own is seeded again the first time it asks for the user.
-  /// A user the test sets explicitly is never replaced.
+  /// A user the test sets explicitly in a flow is not replaced in that flow. Like
+  /// any <see cref="System.Threading.AsyncLocal{T}"/> value, a user set inside an
+  /// async method is discarded when that method returns, and the caller then
+  /// gets the configured principal again.
   /// </para>
   /// </remarks>
   public class CslaTestContextManager : Core.ApplicationContextManagerAsyncLocal

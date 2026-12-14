@@ -121,6 +121,26 @@ namespace Csla.Testing.Tests.Hosting
       contextManager.GetUser().IsInRole("Admin").Should().BeTrue();
     }
 
+    [TestMethod]
+    public async Task AUserSetInsideAnAsyncMethodIsDiscardedAndTheCallerIsSeeded()
+    {
+      // a user set explicitly is AsyncLocal like any other; once the async method that
+      // set it returns, the caller's flow has no principal and gets the configured one
+      using var provider = BuildProvider(t => t.AsUser("alice"));
+      var contextManager = provider.GetRequiredService<IContextManager>();
+
+      await SetAnonymousUserAsync(contextManager);
+
+      contextManager.GetUser().Identity!.Name.Should().Be("alice");
+    }
+
+    private static async Task SetAnonymousUserAsync(IContextManager contextManager)
+    {
+      await Task.Yield();
+      contextManager.SetUser(new ClaimsPrincipal(new ClaimsIdentity()));
+      contextManager.GetUser().Identity!.IsAuthenticated.Should().BeFalse();
+    }
+
     private static async Task<string> GetUserNameAsync(IContextManager contextManager)
     {
       await Task.Yield();

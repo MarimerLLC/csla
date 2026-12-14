@@ -26,11 +26,22 @@ namespace Csla.Testing
   /// after the container is built; instead the first code to ask for the
   /// current user gets the configured principal.
   /// </para>
+  /// <para>
+  /// Seeding happens per async flow. A principal assigned inside an async
+  /// method is discarded when that method returns, so a flow that has no
+  /// principal of its own is seeded again the first time it asks for the user.
+  /// A user the test sets explicitly in a flow is not replaced in that flow. Like
+  /// any <see cref="System.Threading.AsyncLocal{T}"/> value, a user set inside an
+  /// async method is discarded when that method returns, and the caller then
+  /// gets the configured principal again.
+  /// </para>
   /// </remarks>
   public class CslaTestContextManager : Core.ApplicationContextManagerAsyncLocal
   {
     private readonly CslaTestPrincipal _testPrincipal;
-    private bool _seeded;
+    // tracked per async flow, alongside the principal it describes: an instance
+    // field would stay set after an async method's principal had been discarded
+    private readonly AsyncLocal<bool> _seeded = new();
 
     /// <summary>
     /// Creates a new instance of the type.
@@ -44,11 +55,12 @@ namespace Csla.Testing
 
     /// <summary>
     /// Gets the current user principal, seeding it from the configured test
-    /// principal the first time a user is requested.
+    /// principal the first time a user is requested in an async flow that has
+    /// no principal of its own.
     /// </summary>
     public override IPrincipal GetUser()
     {
-      if (!_seeded)
+      if (!_seeded.Value)
         SetUser(_testPrincipal.Principal);
       return base.GetUser();
     }
@@ -58,8 +70,8 @@ namespace Csla.Testing
     {
       base.SetUser(principal);
       // set only after the base call, so a null principal throws without
-      // marking the manager as seeded
-      _seeded = true;
+      // marking the flow as seeded
+      _seeded.Value = true;
     }
   }
 }

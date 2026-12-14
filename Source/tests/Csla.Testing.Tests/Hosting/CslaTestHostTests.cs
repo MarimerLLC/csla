@@ -253,6 +253,50 @@ namespace Csla.Testing.Tests.Hosting
     }
 
     [TestMethod]
+    public async Task HostCreatedInAnAsyncMethodKeepsItsPrincipal()
+    {
+      // an async test initialize method or IAsyncLifetime.InitializeAsync is an async
+      // method too; the host must run as the configured user once it returns
+      await using var host = await CreateHostAsync(t => t.AsUser("alice", "Admin"));
+
+      host.ApplicationContext.User.Identity.Name.Should().Be("alice");
+      host.ApplicationContext.User.IsInRole("Admin").Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task HostCreatedInASynchronouslyCompletingAsyncMethodKeepsItsPrincipal()
+    {
+      // an async method discards its AsyncLocal changes on return even when it never awaits
+      await using var host = await CreateHostWithoutAwaitAsync(t => t.AsUser("alice", "Admin"));
+
+      host.ApplicationContext.User.Identity.Name.Should().Be("alice");
+      host.ApplicationContext.User.IsInRole("Admin").Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task HostCreatedInAnAsyncMethodRunsDataPortalCallsAsItsPrincipal()
+    {
+      await using var host = await CreateHostAsync(t => t
+        .AsUser("alice", "Admin")
+        .ConfigureServices(s => s.AddScoped<INameSource, FakeNameSource>()));
+
+      var root = await host.GetDataPortal<HostedRoot>().FetchAsync(42);
+
+      root.UserName.Should().Be("alice", "the configured principal must reach the data portal operation");
+    }
+
+    private static async Task<CslaTestHost> CreateHostAsync(Action<CslaTestHostOptions> options)
+    {
+      await Task.Yield();
+      return CslaTestHost.Create(options);
+    }
+
+#pragma warning disable CS1998 // the point is an async method that completes synchronously
+    private static async Task<CslaTestHost> CreateHostWithoutAwaitAsync(Action<CslaTestHostOptions> options)
+      => CslaTestHost.Create(options);
+#pragma warning restore CS1998
+
+    [TestMethod]
     public void ConfigureCslaThrowsForANullCallback()
     {
       var options = new CslaTestHostOptions();

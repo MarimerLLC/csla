@@ -92,12 +92,10 @@ namespace Csla.Testing.Tests.Hosting
     }
 
     [TestMethod]
-    public void ThePrincipalIsSeededOnlyOnceNotPerAsyncFlow()
+    public void AnExplicitlySetUserIsNotReplacedBySeeding()
     {
-      // CSLA deliberately leaves the user unset in places such as the server side of a
-      // data portal call that does not flow the principal. If the manager re-seeded
-      // every unseeded flow, the configured principal would reappear there and mask
-      // exactly the state such a test needs to observe.
+      // seeding only fills a flow that has no principal of its own: a user the test
+      // sets explicitly, such as an anonymous one, must stay in place
       using var provider = BuildProvider(t => t.AsUser("alice"));
       var contextManager = provider.GetRequiredService<IContextManager>();
       contextManager.GetUser().Identity!.Name.Should().Be("alice");
@@ -105,6 +103,48 @@ namespace Csla.Testing.Tests.Hosting
       contextManager.SetUser(new ClaimsPrincipal(new ClaimsIdentity()));
 
       contextManager.GetUser().Identity!.IsAuthenticated.Should().BeFalse();
+    }
+
+    [TestMethod]
+    public async Task AFlowWithoutAPrincipalIsSeeded()
+    {
+      // the principal lives in an AsyncLocal, so one seeded inside an async method is
+      // discarded when that method returns; the caller's flow must be seeded again
+      // rather than fall back to an empty principal
+      using var provider = BuildProvider(t => t.AsUser("alice", "Admin"));
+      var contextManager = provider.GetRequiredService<IContextManager>();
+
+      var seededInHelper = await GetUserNameAsync(contextManager);
+
+      seededInHelper.Should().Be("alice");
+      contextManager.GetUser().Identity!.Name.Should().Be("alice");
+      contextManager.GetUser().IsInRole("Admin").Should().BeTrue();
+    }
+
+    [TestMethod]
+    public async Task AUserSetInsideAnAsyncMethodIsDiscardedAndTheCallerIsSeeded()
+    {
+      // a user set explicitly is AsyncLocal like any other; once the async method that
+      // set it returns, the caller's flow has no principal and gets the configured one
+      using var provider = BuildProvider(t => t.AsUser("alice"));
+      var contextManager = provider.GetRequiredService<IContextManager>();
+
+      await SetAnonymousUserAsync(contextManager);
+
+      contextManager.GetUser().Identity!.Name.Should().Be("alice");
+    }
+
+    private static async Task SetAnonymousUserAsync(IContextManager contextManager)
+    {
+      await Task.Yield();
+      contextManager.SetUser(new ClaimsPrincipal(new ClaimsIdentity()));
+      contextManager.GetUser().Identity!.IsAuthenticated.Should().BeFalse();
+    }
+
+    private static async Task<string> GetUserNameAsync(IContextManager contextManager)
+    {
+      await Task.Yield();
+      return contextManager.GetUser().Identity!.Name;
     }
 
     [TestMethod]

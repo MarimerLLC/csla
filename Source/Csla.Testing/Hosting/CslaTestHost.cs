@@ -29,6 +29,17 @@ namespace Csla.Testing
   /// from a constructor, a class or test initialize method, or an
   /// <c>IAsyncLifetime</c>.
   /// </para>
+  /// <para>
+  /// The default context manager seeds the configured principal into every async
+  /// flow that has none, so a host created inside an async method still runs as
+  /// that principal once the method returns. A context manager supplied through
+  /// <see cref="CslaTestHostOptions.ConfigureServices"/> only gets the principal
+  /// <see cref="Create(Action{CslaTestHostOptions})"/> assigns. If that manager
+  /// stores the user per async flow, as one deriving from
+  /// <see cref="ApplicationContextManagerAsyncLocal"/> does, the principal is
+  /// discarded when an async method returns; with one of those, create the host
+  /// in the method that uses it.
+  /// </para>
   /// <example>
   /// <code>
   /// using var host = CslaTestHost.Create(t => t

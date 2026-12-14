@@ -42,6 +42,10 @@ These advisories also cover the .NET and ASP.NET Core runtimes, so deploy server
 
 * [#5188](https://github.com/MarimerLLC/csla/issues/5188) `SaveAndMergeAsync()` on a `BusinessDocumentBase<T, C>` (and view models saving a document) now merges the document's items into the caller's instance: inserted items get their saved values and identities, deleted items are removed from the deleted list, and the document is no longer dirty afterwards, so the next save no longer inserts a duplicate row or deletes a row that no longer exists ([#5194](https://github.com/MarimerLLC/csla/pull/5194))
 
+**Testing**
+
+* [#5196](https://github.com/MarimerLLC/csla/issues/5196) A `CslaTestHost` created inside an async method, such as an async test initialize method, `IAsyncLifetime.InitializeAsync` or an async helper, runs as the principal configured with `AsUser` or `AsPrincipal`. Before, the principal was lost when the method returned, so the host ran as an empty, unauthenticated user and data portal calls failed authorization with a `SecurityException`. `CslaTestContextManager` now seeds the configured principal into each async flow that has none; a user the test sets explicitly is still kept ([#5197](https://github.com/MarimerLLC/csla/pull/5197))
+
 **Security and Dependencies**
 
 * [#4982](https://github.com/MarimerLLC/csla/issues/4982) Reference patched `System.Security.Cryptography.Xml` versions in `Csla.Channels.Wcf` (8.0.5, 9.0.22 and 10.0.14) for CVE-2026-96958, CVE-2026-96959 and CVE-2026-96960, high severity .NET denial of service vulnerabilities ([#4984](https://github.com/MarimerLLC/csla/pull/4984))

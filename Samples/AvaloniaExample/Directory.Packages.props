@@ -1,8 +1,8 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <CslaVersion>11.0.0-alpha.4</CslaVersion>
-    <AvaloniaVersion>12.2.0</AvaloniaVersion>
+    <CslaVersion>11.0.0-beta.2</CslaVersion>
+    <AvaloniaVersion>12.2.1</AvaloniaVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Csla" Version="$(CslaVersion)" />

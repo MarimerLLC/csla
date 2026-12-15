@@ -19,6 +19,9 @@ updates:
   - dependency-name: Microsoft.CodeAnalysis.Common
   - dependency-name: Microsoft.CodeAnalysis.CSharp
   - dependency-name: Microsoft.CodeAnalysis.CSharp.Workspaces
+  # Analyzers is versioned with Roslyn and Dependabot groups it with the
+  # packages above, so a bump of it drags them along. Raise it by hand too.
+  - dependency-name: Microsoft.CodeAnalysis.Analyzers
   # Each target framework references the Microsoft.Extensions major version
   # that matches it (10.x for net10.0, 11.x for net11.0) and the .NET
   # Framework and netstandard2.0 targets keep a low floor, because a library's

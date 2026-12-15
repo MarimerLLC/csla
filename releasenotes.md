@@ -201,7 +201,10 @@ The new `Csla.Mvvm.ViewModel<T>` in the `Csla` package has the view model behavi
 * [#5005](https://github.com/MarimerLLC/csla/issues/5005) Release 11.0.0-alpha.2 ([#5006](https://github.com/MarimerLLC/csla/pull/5006), [#5007](https://github.com/MarimerLLC/csla/pull/5007))
 * [#5030](https://github.com/MarimerLLC/csla/issues/5030) Release 11.0.0-alpha.3 ([#5031](https://github.com/MarimerLLC/csla/pull/5031), [#5032](https://github.com/MarimerLLC/csla/pull/5032))
 * [#5149](https://github.com/MarimerLLC/csla/issues/5149) Release 11.0.0-alpha.4 ([#5150](https://github.com/MarimerLLC/csla/pull/5150), [#5151](https://github.com/MarimerLLC/csla/pull/5151))
-* [#5167](https://github.com/MarimerLLC/csla/issues/5167) Release 11.0.0-beta.1
+* [#5167](https://github.com/MarimerLLC/csla/issues/5167) Release 11.0.0-beta.1 ([#5169](https://github.com/MarimerLLC/csla/pull/5169))
+* [#5170](https://github.com/MarimerLLC/csla/issues/5170) Fix the release build warnings (NU5128 in `Csla.Generator.AutoSerialization.CSharp`, Node.js 20 actions) ([#5171](https://github.com/MarimerLLC/csla/pull/5171))
+* Build with the .NET SDK 11.0.101, which fixes CVEs in 11.0.100 ([#5198](https://github.com/MarimerLLC/csla/pull/5198))
+* [#5202](https://github.com/MarimerLLC/csla/issues/5202) Release 11.0.0-beta.2
 
 **Samples**
 

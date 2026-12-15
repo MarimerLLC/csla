@@ -68,10 +68,15 @@ jobs:
         dotnet-version: '10.0'
 
     - name: Install MAUI workload
+      # Run from Source so Source/global.json pins the .NET 10 SDK; the runner images
+      # also have the .NET 11 SDK, which fails the build with NETSDK1202 on the
+      # out-of-support net9.0 MAUI targets.
+      working-directory: Source
       run: dotnet workload install maui
   
     - name: "Select a specific version of Xcode"
       run: sudo xcode-select -s /Applications/Xcode_26.3.app
 
     - name: Build Solution
-      run: dotnet build Source/csla.maui.test.sln --configuration Debug
+      working-directory: Source
+      run: dotnet build csla.maui.test.sln --configuration Debug

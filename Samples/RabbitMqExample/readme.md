@@ -18,5 +18,3 @@ The example shows a simple `PersonEdit` object retrieved from the app server.
 Look at the `Program.cs` file in the service to see how to configure the data portal server to use the RabbitMq channel.
 
 Look at the `Program.cs` file in the client to see how to configure the data portal client to use the RabbitMq proxy.
-
-> ℹ️ RabbitMQ 4 needs a version of `Csla.Channels.RabbitMq` that declares durable queues ([#5154](https://github.com/MarimerLLC/csla/issues/5154)). With `11.0.0-alpha.4` or earlier, the service fails with `transient_nonexcl_queues is deprecated`; use `rabbitmq:3-alpine` instead, or a CSLA release that includes the fix.

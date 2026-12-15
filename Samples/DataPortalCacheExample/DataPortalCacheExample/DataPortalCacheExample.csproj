@@ -9,8 +9,8 @@
 
   <ItemGroup>
     <PackageReference Include="Csla" Version="11.0.0-beta.2" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.15" />
-    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

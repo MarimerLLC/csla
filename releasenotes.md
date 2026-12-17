@@ -1,12 +1,14 @@
 # CSLA 11 releases
 
-CSLA 11 is the next major version of CSLA .NET, adding support for .NET 11 and removing support for .NET 8 and .NET 9. It is currently in development on the `main` branch.
+CSLA 11 is a major version of CSLA .NET, adding support for .NET 11 and removing support for .NET 8 and .NET 9.
+
+For detailed migration guidance, see [Upgrading to CSLA 11](docs/Upgrading%20to%20CSLA%2011.md).
 
 Release notes for CSLA 10 are maintained on the [v10.x branch](https://github.com/MarimerLLC/csla/blob/v10.x/releasenotes.md), which is the maintenance branch for version 10.
 
 ## CSLA .NET version 11.0.0 release
 
-CSLA 11 includes all of the changes released in CSLA 10.2.0. The full list of changes made since that release can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...main).
+CSLA 11 includes all of the changes released in CSLA 10.2.0 and 10.3.0. The full list of changes made since 10.2.0 can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v11.0.0).
 
 ### Highlights
 
@@ -108,8 +110,8 @@ The new `Csla.Mvvm.ViewModel<T>` in the `Csla` package has the view model behavi
 
 * [#4975](https://github.com/MarimerLLC/csla/issues/4975) `SafeDataReader` has async members: `ReadAsync`, `NextResultAsync`, `CloseAsync`, `IsDBNullAsync`, `GetFieldValueAsync<T>`, null-safe getters such as `GetStringAsync` and `GetInt32Async`, and `DisposeAsync` ([#4976](https://github.com/MarimerLLC/csla/pull/4976))
 * `Csla.Data.SqlClient` references `Microsoft.Data.SqlClient` 8.0.0 (was 5.2.2) and no longer references `Azure.Identity` ([#5096](https://github.com/MarimerLLC/csla/pull/5096), [#5138](https://github.com/MarimerLLC/csla/pull/5138))
-* The .NET 11 targets use the .NET 11 versions of their package dependencies, and the .NET 10 targets use the latest .NET 10 servicing versions (10.0.15; 10.0.130 for MAUI). `Csla` no longer references the `System.Text.Json`, `System.Text.RegularExpressions` and `System.ComponentModel.Annotations` packages on .NET 10 and 11, which include them, and `Csla.Channels.Wcf` references the `Microsoft.AspNetCore.WebUtilities` and `System.Security.Cryptography.Xml` versions that match each target framework ([#5147](https://github.com/MarimerLLC/csla/pull/5147), [#5148](https://github.com/MarimerLLC/csla/pull/5148))
-* Package dependency updates: `RabbitMQ.Client` 7.3.0 (`Csla.Channels.RabbitMq`), `Google.Protobuf` 3.36.2 and `Grpc.Net.Client` 2.85.0 (`Csla.Channels.Grpc`), `Avalonia` 12.2.1 (`Csla.Xaml.Avalonia`), `System.ServiceModel.Http` and `System.ServiceModel.Primitives` 10.1.0 (`Csla.Channels.Wcf`), `System.Data.SqlClient` 4.9.1 (`Csla.Data.SqlClient.Fx`), `Newtonsoft.Json` 13.0.4 (`Csla.Web.Mvc5`), and `System.Text.Json` 8.0.6 and `System.Diagnostics.DiagnosticSource` 8.0.1 for the `netstandard2.0` and .NET Framework targets of `Csla` ([#5068](https://github.com/MarimerLLC/csla/pull/5068), [#5081](https://github.com/MarimerLLC/csla/pull/5081), [#5107](https://github.com/MarimerLLC/csla/pull/5107), [#5116](https://github.com/MarimerLLC/csla/pull/5116), [#5127](https://github.com/MarimerLLC/csla/pull/5127), [#5128](https://github.com/MarimerLLC/csla/pull/5128), [#5133](https://github.com/MarimerLLC/csla/pull/5133), [#5139](https://github.com/MarimerLLC/csla/pull/5139), [#5146](https://github.com/MarimerLLC/csla/pull/5146), [#5166](https://github.com/MarimerLLC/csla/pull/5166))
+* The .NET 11 targets use the .NET 11 versions of their package dependencies, and the .NET 10 targets use the latest .NET 10 servicing versions (10.0.16; 10.0.130 for MAUI). `Csla` no longer references the `System.Text.Json`, `System.Text.RegularExpressions` and `System.ComponentModel.Annotations` packages on .NET 10 and 11, which include them, and `Csla.Channels.Wcf` references the `Microsoft.AspNetCore.WebUtilities` and `System.Security.Cryptography.Xml` versions that match each target framework ([#5147](https://github.com/MarimerLLC/csla/pull/5147), [#5148](https://github.com/MarimerLLC/csla/pull/5148), [#5190](https://github.com/MarimerLLC/csla/pull/5190))
+* Package dependency updates: `RabbitMQ.Client` 7.3.1 (`Csla.Channels.RabbitMq`), `Google.Protobuf` 3.37.0 and `Grpc.Net.Client` 2.85.0 (`Csla.Channels.Grpc`), `Avalonia` 12.2.2 (`Csla.Xaml.Avalonia`), `Microsoft.Maui.Controls` 11.0.20 (`Csla.Maui`), `System.ServiceModel.Http` and `System.ServiceModel.Primitives` 10.1.0 (`Csla.Channels.Wcf`), `System.Data.SqlClient` 4.9.1 (`Csla.Data.SqlClient.Fx`), `Newtonsoft.Json` 13.0.4 (`Csla.Web.Mvc5`), and `System.Text.Json` 8.0.6 and `System.Diagnostics.DiagnosticSource` 8.0.1 for the `netstandard2.0` and .NET Framework targets of `Csla` ([#5068](https://github.com/MarimerLLC/csla/pull/5068), [#5081](https://github.com/MarimerLLC/csla/pull/5081), [#5107](https://github.com/MarimerLLC/csla/pull/5107), [#5116](https://github.com/MarimerLLC/csla/pull/5116), [#5127](https://github.com/MarimerLLC/csla/pull/5127), [#5128](https://github.com/MarimerLLC/csla/pull/5128), [#5133](https://github.com/MarimerLLC/csla/pull/5133), [#5139](https://github.com/MarimerLLC/csla/pull/5139), [#5146](https://github.com/MarimerLLC/csla/pull/5146), [#5166](https://github.com/MarimerLLC/csla/pull/5166), [#5190](https://github.com/MarimerLLC/csla/pull/5190), [#5210](https://github.com/MarimerLLC/csla/pull/5210), [#5212](https://github.com/MarimerLLC/csla/pull/5212))
 
 **Properties**
 
@@ -204,7 +206,8 @@ The new `Csla.Mvvm.ViewModel<T>` in the `Csla` package has the view model behavi
 * [#5167](https://github.com/MarimerLLC/csla/issues/5167) Release 11.0.0-beta.1 ([#5169](https://github.com/MarimerLLC/csla/pull/5169))
 * [#5170](https://github.com/MarimerLLC/csla/issues/5170) Fix the release build warnings (NU5128 in `Csla.Generator.AutoSerialization.CSharp`, Node.js 20 actions) ([#5171](https://github.com/MarimerLLC/csla/pull/5171))
 * Build with the .NET SDK 11.0.101, which fixes CVEs in 11.0.100 ([#5198](https://github.com/MarimerLLC/csla/pull/5198))
-* [#5202](https://github.com/MarimerLLC/csla/issues/5202) Release 11.0.0-beta.2
+* [#5202](https://github.com/MarimerLLC/csla/issues/5202) Release 11.0.0-beta.2 ([#5203](https://github.com/MarimerLLC/csla/pull/5203), [#5204](https://github.com/MarimerLLC/csla/pull/5204))
+* [#5177](https://github.com/MarimerLLC/csla/issues/5177) Release 11.0.0
 
 **Samples**
 
@@ -217,7 +220,7 @@ The new `Csla.Mvvm.ViewModel<T>` in the `Csla` package has the view model behavi
 * [#5047](https://github.com/MarimerLLC/csla/issues/5047) `NullablePropertiesExample` uses not-null properties for values that are always there, and nullable properties for a child with a read authorization rule and an async lazy-loaded child ([#5053](https://github.com/MarimerLLC/csla/pull/5053))
 * [#5152](https://github.com/MarimerLLC/csla/issues/5152) Move the samples to the CSLA 11.0.0-alpha.4 packages ([#5153](https://github.com/MarimerLLC/csla/pull/5153))
 * [#5157](https://github.com/MarimerLLC/csla/issues/5157) Fix sample bugs found while testing the samples on 11.0.0-alpha.4: SimpleNTier's WPF UI loads data (it now calls `AddXaml()`) and uses `Microsoft.Xaml.Behaviors.Wpf` instead of the old Blend interactivity package; the RoutedDataPortal client is a Blazor app that picks the route for each call (and the sample has a readme); CustomErrorHandling shows the server's error over a remote data portal; MvcExample returns 404 for an unknown person; the ProjectTracker readme describes how to run the Blazor app; the RuleTutorial unit tests run again, and TransformationRules.Test is an SDK-style MSTest project in the solution ([#5162](https://github.com/MarimerLLC/csla/pull/5162))
-* [#5202](https://github.com/MarimerLLC/csla/issues/5202) Move the samples to the CSLA 11.0.0-beta.2 packages, with Avalonia 12.2.1 and the 10.0.16 .NET servicing packages that beta.2 depends on
+* [#5202](https://github.com/MarimerLLC/csla/issues/5202) Move the samples to the CSLA 11.0.0-beta.2 packages, with Avalonia 12.2.1 and the 10.0.16 .NET servicing packages that beta.2 depends on ([#5204](https://github.com/MarimerLLC/csla/pull/5204))
 
 ### Breaking Changes
 

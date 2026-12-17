@@ -8,6 +8,7 @@ A listed prerelease version is unlisted when:
     until 10.2.0 or later is published), or
   - its only prerelease tag is a git commit id (e.g. 10.0.1-geeb45f365a),
     meaning a non-public build was pushed by mistake, or
+  - its major version was passed with --major (e.g. --major 10 --major 11), or
   - its package id was passed with --include, or --all-prerelease was given.
 
 Dry run by default: prints the plan and changes nothing.
@@ -55,8 +56,9 @@ def prerelease_tag(version):
   return release.split("-", 1)[1] if "-" in release else None
 
 
-def plan(packages, prefix, all_prerelease, include):
+def plan(packages, prefix, all_prerelease, include, majors=()):
   include = {i.lower() for i in include}
+  majors = set(majors)
   result = []
   for package in sorted(packages, key=lambda p: p["id"].lower()):
     if not package["id"].lower().startswith(prefix.lower()):
@@ -72,6 +74,8 @@ def plan(packages, prefix, all_prerelease, include):
         reason = "superseded by stable"
       elif GIT_COMMIT_TAG.fullmatch(tag):
         reason = "non-public build"
+      elif core_version(version)[0] in majors:
+        reason = "--major"
       elif package["id"].lower() in include:
         reason = "--include"
       elif all_prerelease:
@@ -97,12 +101,14 @@ def main():
   parser.add_argument("--owner", default="rockfordlhotka", help="nuget.org owner profile name")
   parser.add_argument("--prefix", default="Csla", help="only packages whose id starts with this")
   parser.add_argument("--all-prerelease", action="store_true", help="also unlist prereleases with no newer stable release")
+  parser.add_argument("--major", action="append", type=int, default=[], metavar="N",
+                      help="also unlist every prerelease whose major version is N (repeatable)")
   parser.add_argument("--include", action="append", default=[], metavar="ID",
                       help="also unlist every prerelease of this package id (repeatable)")
   parser.add_argument("--apply", action="store_true", help="actually unlist (requires NUGET_API_KEY env var)")
   args = parser.parse_args()
 
-  targets = plan(owned_packages(args.owner), args.prefix, args.all_prerelease, args.include)
+  targets = plan(owned_packages(args.owner), args.prefix, args.all_prerelease, args.include, args.major)
   if not targets:
     print("Nothing to unlist.")
     return 0

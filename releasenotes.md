@@ -221,6 +221,7 @@ The new `Csla.Mvvm.ViewModel<T>` in the `Csla` package has the view model behavi
 * [#5152](https://github.com/MarimerLLC/csla/issues/5152) Move the samples to the CSLA 11.0.0-alpha.4 packages ([#5153](https://github.com/MarimerLLC/csla/pull/5153))
 * [#5157](https://github.com/MarimerLLC/csla/issues/5157) Fix sample bugs found while testing the samples on 11.0.0-alpha.4: SimpleNTier's WPF UI loads data (it now calls `AddXaml()`) and uses `Microsoft.Xaml.Behaviors.Wpf` instead of the old Blend interactivity package; the RoutedDataPortal client is a Blazor app that picks the route for each call (and the sample has a readme); CustomErrorHandling shows the server's error over a remote data portal; MvcExample returns 404 for an unknown person; the ProjectTracker readme describes how to run the Blazor app; the RuleTutorial unit tests run again, and TransformationRules.Test is an SDK-style MSTest project in the solution ([#5162](https://github.com/MarimerLLC/csla/pull/5162))
 * [#5202](https://github.com/MarimerLLC/csla/issues/5202) Move the samples to the CSLA 11.0.0-beta.2 packages, with Avalonia 12.2.1 and the 10.0.16 .NET servicing packages that beta.2 depends on ([#5204](https://github.com/MarimerLLC/csla/pull/5204))
+* [#5177](https://github.com/MarimerLLC/csla/issues/5177) Move the samples to the CSLA 11.0.0 packages, with Avalonia 12.2.2
 
 ### Breaking Changes
 

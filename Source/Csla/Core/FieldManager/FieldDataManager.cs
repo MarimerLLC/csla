@@ -202,6 +202,11 @@ namespace Csla.Core.FieldManager
 
       if (!found)
       {
+        // run the static initializers of the type and its base types before
+        // taking the lock, so no lock is held while waiting for another
+        // thread's static constructor (#5217)
+        ForceStaticFieldInit(type);
+
         lock (_consolidatedLists)
         {
 #if NET8_0_OR_GREATER
@@ -243,7 +248,6 @@ namespace Csla.Core.FieldManager
     [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = Csla.Core.TrimmingMessages.BaseTypeWalkJustification)]
     private static ConsolidatedPropertyList CreateConsolidatedList([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type type)
     {
-      ForceStaticFieldInit(type);
       List<IPropertyInfo> result = [];
 
       // get inheritance hierarchy
@@ -938,6 +942,10 @@ namespace Csla.Core.FieldManager
     /// Forces initialization of the static fields declared
     /// by a type, and any of its base class types.
     /// </summary>
+    /// <remarks>
+    /// This method takes no lock, so callers must call it before
+    /// taking any CSLA lock (#5217).
+    /// </remarks>
     /// <param name="type">Type of object to initialize.</param>
     public static void ForceStaticFieldInit([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type type)
     {
@@ -946,16 +954,13 @@ namespace Csla.Core.FieldManager
         BindingFlags.Public |
         BindingFlags.DeclaredOnly |
         BindingFlags.NonPublic;
-      lock (type)
+      var t = type;
+      while (t != null)
       {
-        var t = type;
-        while (t != null)
-        {
-          var fields = t.GetFields(attr);
-          if (fields.Length > 0)
-            fields[0].GetValue(null);
-          t = t.BaseType;
-        }
+        var fields = t.GetFields(attr);
+        if (fields.Length > 0)
+          fields[0].GetValue(null);
+        t = t.BaseType;
       }
     }
 #if NET8_0_OR_GREATER

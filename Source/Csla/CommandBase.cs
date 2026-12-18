@@ -136,8 +136,10 @@ namespace Csla
     /// </remarks>
     private async Task WaitForChildrenIdle(CancellationToken ct)
     {
-      // a completing rule can make another child busy, so look again after each wait
-      while (FieldManager.GetBusyChild() is { } child)
+      // a completing rule can make another child busy, so look again after
+      // each wait; don't create the field manager just to look for children,
+      // because creating it can run the type's static initializer (#5217)
+      while (((IFieldManagerAccess)this).FieldManagerIfCreated?.GetBusyChild() is { } child)
         await BusyHelper.WaitForIdle(child, ct, nameof(IDataPortalTarget.WaitForIdle)).ConfigureAwait(false);
     }
 

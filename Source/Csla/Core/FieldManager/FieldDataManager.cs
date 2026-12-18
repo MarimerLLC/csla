@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------------------------------
+//-----------------------------------------------------------------------
 // <copyright file="FieldDataManager.cs" company="Marimer LLC">
 //     Copyright (c) Marimer LLC. All rights reserved.
 //     Website: https://cslanet.com
@@ -6,7 +6,7 @@
 // <summary>Manages properties and property data for</summary>
 //-----------------------------------------------------------------------
 
-using System.Reflection;
+using System.Runtime.CompilerServices;
 #if NET8_0_OR_GREATER
 using System.Runtime.Loader;
 
@@ -194,7 +194,9 @@ namespace Csla.Core.FieldManager
           result = consolidatedListsInfo!.Item2;
         }
 #else
-        result = _consolidatedLists[type];
+        found = _consolidatedLists.TryGetValue(type, out var cachedList);
+        if (found)
+          result = cachedList!;
 #endif
       }
       catch
@@ -949,17 +951,11 @@ namespace Csla.Core.FieldManager
     /// <param name="type">Type of object to initialize.</param>
     public static void ForceStaticFieldInit([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type type)
     {
-      const BindingFlags attr =
-        BindingFlags.Static |
-        BindingFlags.Public |
-        BindingFlags.DeclaredOnly |
-        BindingFlags.NonPublic;
       var t = type;
       while (t != null)
       {
-        var fields = t.GetFields(attr);
-        if (fields.Length > 0)
-          fields[0].GetValue(null);
+        if (!t.ContainsGenericParameters)
+          RuntimeHelpers.RunClassConstructor(t.TypeHandle);
         t = t.BaseType;
       }
     }

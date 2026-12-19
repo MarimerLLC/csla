@@ -6,6 +6,17 @@ For detailed migration guidance, see [Upgrading to CSLA 11](docs/Upgrading%20to%
 
 Release notes for CSLA 10 are maintained on the [v10.x branch](https://github.com/MarimerLLC/csla/blob/v10.x/releasenotes.md), which is the maintenance branch for version 10.
 
+## CSLA .NET version 11.0.1 release
+
+A maintenance release with business object fixes.
+
+### Changes
+
+**Business Objects**
+
+* [#5217](https://github.com/MarimerLLC/csla/issues/5217) Two threads using a business type for the first time no longer deadlock when one thread runs the type's static initializer (which registers its properties) while the other creates an instance, reads the type's registered properties, or finishes a command (the command case was new in 11.0.0). CSLA now runs a type's static initializers before taking any of its own locks, and `CommandBase` no longer creates a field manager just to check for busy children ([#5219](https://github.com/MarimerLLC/csla/pull/5219))
+* [#5218](https://github.com/MarimerLLC/csla/issues/5218) `WaitForIdle` no longer misses the last `BusyChanged` and then times out on an object that is already idle. Busy state changes and `BusyChanged` subscriptions are now ordered correctly across threads, and `WaitForIdle` re-checks `IsBusy` periodically as a backstop. Also fixed: the `BusyChanged` handler used by `WaitForIdle` could end the process with an unhandled exception when the caller changed a child list right after the wait returned ([#5220](https://github.com/MarimerLLC/csla/pull/5220))
+
 ## CSLA .NET version 11.0.0 release
 
 CSLA 11 includes all of the changes released in CSLA 10.2.0 and 10.3.0. The full list of changes made since 10.2.0 can be found in the [GitHub compare view](https://github.com/MarimerLLC/csla/compare/v10.2.0...v11.0.0).

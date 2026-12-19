@@ -146,6 +146,79 @@ namespace Csla.Test.Threading
     }
 
     [TestMethod]
+    public async Task WaitForIdle_HandlerWhoseIsBusyReadThrows_DoesNotThrowToTheRaiser()
+    {
+      // The BusyChanged handler runs on the completer's thread, often inside
+      // async void rule completion. If its IsBusy read throws (a child list
+      // changed on another thread), the exception must not escape to the
+      // code raising the event, or the process ends.
+      var source = new ScriptedSource(true, true);
+      var wait = BusyHelper.WaitForIdle(source, TimeSpan.FromSeconds(10));
+
+      source.ReadThrows = new NullReferenceException();
+      source.RaiseIdle();
+      source.ReadThrows = new InvalidOperationException("Collection was modified.");
+      source.RaiseIdle();
+      source.ReadThrows = null;
+
+      // the reads that threw counted as busy; the polls then see idle
+      await wait;
+    }
+
+    [TestMethod]
+    public async Task WaitForIdle_SingleIdlePoll_IsNotTrusted()
+    {
+      // initial check and re-check busy, then the polls see idle, busy,
+      // idle, idle: only two idle polls in a row end the wait
+      var source = new ScriptedSource(true, true, false, true, false, false);
+
+      await BusyHelper.WaitForIdle(source, TimeSpan.FromSeconds(10));
+
+      Assert.AreEqual(6, source.Reads);
+    }
+
+    /// <summary>
+    /// Returns the scripted IsBusy values in order, then idle; throws
+    /// ReadThrows instead while it is set. RaiseIdle raises BusyChanged
+    /// with Busy = false, as a completing rule does.
+    /// </summary>
+    private sealed class ScriptedSource : INotifyBusy
+    {
+      private readonly bool[] _script;
+      private int _reads;
+
+      public ScriptedSource(params bool[] script)
+      {
+        _script = script;
+      }
+
+      public int Reads => Volatile.Read(ref _reads);
+
+      public Exception ReadThrows { get; set; }
+
+      public bool IsBusy
+      {
+        get
+        {
+          if (ReadThrows is { } ex)
+            throw ex;
+          var read = Interlocked.Increment(ref _reads);
+          return read <= _script.Length && _script[read - 1];
+        }
+      }
+
+      public bool IsSelfBusy => true;
+
+      public event BusyChangedEventHandler BusyChanged;
+
+#pragma warning disable CS0067 // never raised, by design
+      public event EventHandler<Csla.Core.ErrorEventArgs> UnhandledAsyncException;
+#pragma warning restore CS0067
+
+      public void RaiseIdle() => BusyChanged?.Invoke(this, new BusyChangedEventArgs("Name", false));
+    }
+
+    [TestMethod]
     public async Task WaitForIdle_StillBusy_ThrowsTimeoutException()
     {
       var source = new AlwaysBusySource();

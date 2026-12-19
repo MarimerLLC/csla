@@ -95,6 +95,10 @@ namespace Csla.Core
         // at most one delay. The code deliberately avoids Task.WaitAsync
         // so it compiles for every target framework of Csla.
         var delay = TimeSpan.FromMilliseconds(10);
+        // a poll can land in the window after _isBusy is cleared while the
+        // completer is still raising its last notifications; only trust the
+        // poll when two polls in a row see the object idle
+        var wasIdle = false;
         while (true)
         {
           // link ct so the delay stops when the caller cancels; cancel
@@ -124,7 +128,15 @@ namespace Csla.Core
           // the delay elapsed without a wakeup: re-check IsBusy
           if (IsIdleForPoll(source))
           {
-            return;
+            if (wasIdle)
+            {
+              return;
+            }
+            wasIdle = true;
+          }
+          else
+          {
+            wasIdle = false;
           }
 
           delay = TimeSpan.FromMilliseconds(Math.Min(delay.TotalMilliseconds * 2, 200));
@@ -137,7 +149,11 @@ namespace Csla.Core
 
       void ObserverForIsBusyChange(object sender, BusyChangedEventArgs e)
       {
-        if (!source.IsBusy && !e.Busy)
+        // this runs on the completer's thread (often inside async void rule
+        // completion), possibly after WaitForIdle already returned and the
+        // caller started changing child lists; an exception here would end
+        // the process, so use the guarded read
+        if (!e.Busy && IsIdleForPoll(source))
         {
           tcs.TrySetResult(null);
         }
@@ -145,11 +161,14 @@ namespace Csla.Core
     }
 
     /// <summary>
-    /// Reads IsBusy for the periodic re-check. The poll runs on a thread
-    /// pool thread, and IsBusy of a list or a parent walks its children, so
-    /// a child added or removed on another thread at that moment can make
-    /// the walk throw. That read is only a backstop: treat it as still busy
-    /// and let the event or the next poll decide.
+    /// Reads IsBusy for the periodic re-check and for the BusyChanged
+    /// handler. Both run on thread pool threads, and IsBusy of a list or a
+    /// parent walks its children, so a child added or removed on another
+    /// thread at that moment can make the walk throw (for example
+    /// InvalidOperationException or NullReferenceException). Treat any
+    /// exception as still busy and let the event or the next poll decide;
+    /// the checks at the start of WaitForIdle still surface an IsBusy that
+    /// always throws.
     /// </summary>
     private static bool IsIdleForPoll(INotifyBusy source)
     {
@@ -157,7 +176,7 @@ namespace Csla.Core
       {
         return !source.IsBusy;
       }
-      catch (InvalidOperationException)
+      catch (Exception)
       {
         return false;
       }

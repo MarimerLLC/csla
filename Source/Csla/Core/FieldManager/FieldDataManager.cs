@@ -862,8 +862,9 @@ namespace Csla.Core.FieldManager
     #endregion
 
     /// <summary>
-    /// Forces initialization of the static fields declared
-    /// by a type, and any of its base class types.
+    /// Runs the static initializers (static constructor and static
+    /// field initializers) of a type and its base class types.
+    /// Open generic types are skipped.
     /// </summary>
     /// <remarks>
     /// This method takes no lock, so callers must call it before

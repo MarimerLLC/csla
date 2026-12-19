@@ -78,16 +78,59 @@ namespace Csla.Core
       {
         source.BusyChanged += ObserverForIsBusyChange;
 
+        // The completer writes IsBusy before it reads the handler list, so
+        // without a fence between subscribing and re-reading IsBusy both
+        // sides of that store-load race can be missed and the wakeup is
+        // lost (#5218). A full barrier here orders the subscribe before
+        // the re-read for every INotifyBusy implementation, not just the
+        // CSLA ones.
+        Interlocked.MemoryBarrier();
         if (!source.IsBusy)
         {
           return;
         }
-#if NET8_0_OR_GREATER
-        var finishedTask = await tcs.Task.WaitAsync(ct).ConfigureAwait(false);
-#else
-        ct.Register(() => tcs.TrySetCanceled(), useSynchronizationContext: false);
-        var finishedTask = await tcs.Task.ConfigureAwait(false);
-#endif
+
+        // Backstop: re-check IsBusy periodically in case the wakeup is
+        // lost anyway (a completer that does not fence, or a second
+        // completer whose change is not yet visible). The delay starts
+        // at 10 ms and doubles to a 200 ms cap, so a missed event costs
+        // at most one delay. The code deliberately avoids Task.WaitAsync
+        // so it compiles for every target framework of Csla.
+        var delay = TimeSpan.FromMilliseconds(10);
+        while (true)
+        {
+          // link ct so the delay stops when the caller cancels; cancel
+          // it when the wakeup wins so no timer leaks
+          using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+          var delayTask = Task.Delay(delay, delayCts.Token);
+          var finishedTask = await Task.WhenAny(tcs.Task, delayTask).ConfigureAwait(false);
+          delayCts.Cancel();
+          if (ReferenceEquals(finishedTask, tcs.Task))
+          {
+            // completed with a result (the object went idle), or canceled
+            // (ct fired); awaiting rethrows the cancellation, which the
+            // timeout overloads turn into a TimeoutException
+            await tcs.Task.ConfigureAwait(false);
+            return;
+          }
+
+          if (ct.IsCancellationRequested)
+          {
+            // ct fired during the delay; make sure the tcs is canceled so
+            // the await below throws the TaskCanceledException
+            tcs.TrySetCanceled(ct);
+            await tcs.Task.ConfigureAwait(false);
+            return;
+          }
+
+          // the delay elapsed without a wakeup: re-check IsBusy
+          if (!source.IsBusy)
+          {
+            return;
+          }
+
+          delay = TimeSpan.FromMilliseconds(Math.Min(delay.TotalMilliseconds * 2, 200));
+        }
       }
       finally
       {

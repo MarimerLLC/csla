@@ -3599,8 +3599,34 @@ namespace Csla.Core
     /// </summary>
     public event BusyChangedEventHandler? BusyChanged
     {
-      add => _busyChanged = (BusyChangedEventHandler?)Delegate.Combine(_busyChanged, value);
-      remove => _busyChanged = (BusyChangedEventHandler?)Delegate.Remove(_busyChanged, value);
+      add
+      {
+        // compare-exchange loop, the pattern the compiler generates for
+        // field-like events, so concurrent subscribers cannot lose a
+        // handler (#5218); the exchange is also a full fence, ordering
+        // the subscribe before the waiter re-reads IsBusy
+        BusyChangedEventHandler? currentHandlers;
+        BusyChangedEventHandler? combinedHandlers;
+        do
+        {
+          currentHandlers = _busyChanged;
+          combinedHandlers = (BusyChangedEventHandler?)Delegate.Combine(currentHandlers, value);
+        }
+        while (Interlocked.CompareExchange(ref _busyChanged, combinedHandlers, currentHandlers) != currentHandlers);
+      }
+      remove
+      {
+        BusyChangedEventHandler? currentHandlers;
+        BusyChangedEventHandler? finalHandlers;
+        do
+        {
+          currentHandlers = _busyChanged;
+          finalHandlers = (BusyChangedEventHandler?)Delegate.Remove(currentHandlers, value);
+          if (ReferenceEquals(finalHandlers, currentHandlers))
+            return;
+        }
+        while (Interlocked.CompareExchange(ref _busyChanged, finalHandlers, currentHandlers) != currentHandlers);
+      }
     }
 
     /// <summary>

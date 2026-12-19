@@ -7,6 +7,7 @@
 //-----------------------------------------------------------------------
 
 using System.Runtime.CompilerServices;
+using System.Collections.Concurrent;
 #if NET8_0_OR_GREATER
 using System.Runtime.Loader;
 
@@ -174,9 +175,9 @@ namespace Csla.Core.FieldManager
     }
 
 #if NET8_0_OR_GREATER
-    private static readonly Dictionary<Type, Tuple<string?, ConsolidatedPropertyList>> _consolidatedLists = new();
+    private static readonly ConcurrentDictionary<Type, Tuple<string?, ConsolidatedPropertyList>> _consolidatedLists = new();
 #else
-    private static readonly Dictionary<Type, ConsolidatedPropertyList> _consolidatedLists = new();
+    private static readonly ConcurrentDictionary<Type, ConsolidatedPropertyList> _consolidatedLists = new();
 #endif
 
     private static ConsolidatedPropertyList GetConsolidatedList([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type type)
@@ -185,22 +186,17 @@ namespace Csla.Core.FieldManager
 
       var found = false;
 
-      try
-      {
 #if NET8_0_OR_GREATER
-        found = _consolidatedLists.TryGetValue(type, out var consolidatedListsInfo);
-        if (found)
-        {
-          result = consolidatedListsInfo!.Item2;
-        }
-#else
-        found = _consolidatedLists.TryGetValue(type, out var cachedList);
-        if (found)
-          result = cachedList!;
-#endif
+      found = _consolidatedLists.TryGetValue(type, out var consolidatedListsInfo);
+      if (found)
+      {
+        result = consolidatedListsInfo!.Item2;
       }
-      catch
-      { /* failure will drop into !found block */ }
+#else
+      found = _consolidatedLists.TryGetValue(type, out var cachedList);
+      if (found)
+        result = cachedList!;
+#endif
 
       if (!found)
       {
@@ -227,7 +223,7 @@ namespace Csla.Core.FieldManager
             // during startup.
             var cacheInstance = AssemblyLoadContextManager.CreateCacheInstance(type, result, OnAssemblyLoadContextUnload, true);
 
-            _consolidatedLists.Add(type, cacheInstance);
+            _consolidatedLists[type] = cacheInstance;
           }
 #else
           if (_consolidatedLists.TryGetValue(type, out var list))
@@ -238,7 +234,7 @@ namespace Csla.Core.FieldManager
           {
             result = CreateConsolidatedList(type);
 
-            _consolidatedLists.Add(type, result);
+            _consolidatedLists[type] = result;
           }
 #endif
         }
@@ -964,7 +960,7 @@ namespace Csla.Core.FieldManager
     private static void OnAssemblyLoadContextUnload(AssemblyLoadContext context)
     {
       lock (_consolidatedLists)
-        AssemblyLoadContextManager.RemoveFromCache((IDictionary<Type, Tuple<string?, ConsolidatedPropertyList>?>)_consolidatedLists, context);
+        AssemblyLoadContextManager.RemoveFromCache((IDictionary<Type, Tuple<string?, ConsolidatedPropertyList>?>)_consolidatedLists, context, true);
     }
 #endif
   }

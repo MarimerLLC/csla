@@ -289,10 +289,15 @@ namespace Csla.Rules
     /// </summary>
     public bool RunningAsyncRules
     {
-      get => _isBusy;
+      get => Volatile.Read(ref _isBusy);
       set
       {
         _isBusy = value;
+        // full fence: the busy flag is written before code that raises
+        // BusyChanged reads the handler list, so a WaitForIdle waiter
+        // that reads IsBusy after subscribing cannot miss both sides of
+        // that store-load race (#5218)
+        Interlocked.MemoryBarrier();
         if (_isBusy)
           BusyChanged.Reset();
         else
@@ -1592,7 +1597,13 @@ namespace Csla.Rules
       for (var i = 0; i < idle.Count; i++)
       {
         if (i == idle.Count - 1)
+        {
           _isBusy = BusyProperties.Count > 0 || HasPausedStreams;
+          // fence before the handlers below read the busy state or raise
+          // BusyChanged, so a WaitForIdle waiter cannot miss the wakeup
+          // (#5218)
+          Interlocked.MemoryBarrier();
+        }
         // a handler may have started a rule for this property again
         if (!BusyProperties.Contains(idle[i]))
           _target.PropertyIdle(idle[i]);
@@ -1603,6 +1614,9 @@ namespace Csla.Rules
       if (idle.Count == 0 && _isBusy && BusyProperties.Count == 0 && !HasPausedStreams)
       {
         _isBusy = false;
+        // fence before ObjectBusyChanged raises BusyChanged, so a
+        // WaitForIdle waiter cannot miss the wakeup (#5218)
+        Interlocked.MemoryBarrier();
         (_target as IHostRulesBusy)?.ObjectBusyChanged(false);
       }
 

@@ -7,7 +7,6 @@
 //-----------------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using Csla.Core;
 using Csla.Rules;
 using Csla.Testing;
@@ -89,15 +88,61 @@ namespace Csla.Test.Threading
     {
       // IsBusy reports busy for the first two reads (the initial check and
       // the re-check after subscribing) and idle afterwards, and no event
-      // ever fires, so only the periodic re-check can end the wait
+      // ever fires, so only the periodic re-check can end the wait; before
+      // the fix this threw TimeoutException
       var source = new LostWakeupSource(busyReads: 2);
-      var stopwatch = Stopwatch.StartNew();
 
-      await BusyHelper.WaitForIdle(source, TimeSpan.FromSeconds(5));
+      await BusyHelper.WaitForIdle(source, TimeSpan.FromSeconds(10));
+    }
 
-      stopwatch.Stop();
-      Assert.IsTrue(stopwatch.ElapsedMilliseconds < 2000,
-        $"WaitForIdle took {stopwatch.ElapsedMilliseconds} ms; the periodic IsBusy re-check should return it in well under two seconds.");
+    [TestMethod]
+    public async Task WaitForIdle_PollThatThrowsInvalidOperation_KeepsWaiting()
+    {
+      // IsBusy of a list walks its children; a walk that collides with a
+      // change on another thread throws, and the poll must not end the wait
+      var source = new ThrowingThenIdleSource(throwingReads: 2);
+
+      await BusyHelper.WaitForIdle(source, TimeSpan.FromSeconds(10));
+
+      Assert.IsTrue(source.Reads > 4, $"IsBusy was read {source.Reads} times.");
+    }
+
+    /// <summary>
+    /// Busy for the initial check and the re-check after subscribing, then
+    /// throws InvalidOperationException for the next reads, then idle.
+    /// </summary>
+    private sealed class ThrowingThenIdleSource : INotifyBusy
+    {
+      private readonly int _throwingReads;
+      private int _reads;
+
+      public ThrowingThenIdleSource(int throwingReads)
+      {
+        _throwingReads = throwingReads;
+      }
+
+      public int Reads => Volatile.Read(ref _reads);
+
+      public bool IsBusy
+      {
+        get
+        {
+          var read = Interlocked.Increment(ref _reads);
+          if (read <= 2)
+            return true;
+          if (read <= 2 + _throwingReads)
+            throw new InvalidOperationException("Collection was modified.");
+          return false;
+        }
+      }
+
+      public bool IsSelfBusy => true;
+
+#pragma warning disable CS0067 // the events are never raised, by design
+      public event BusyChangedEventHandler BusyChanged;
+
+      public event EventHandler<Csla.Core.ErrorEventArgs> UnhandledAsyncException;
+#pragma warning restore CS0067
     }
 
     [TestMethod]

@@ -124,7 +124,7 @@ namespace Csla.Core
           }
 
           // the delay elapsed without a wakeup: re-check IsBusy
-          if (!source.IsBusy)
+          if (IsIdleForPoll(source))
           {
             return;
           }
@@ -143,6 +143,25 @@ namespace Csla.Core
         {
           tcs.TrySetResult(null);
         }
+      }
+    }
+
+    /// <summary>
+    /// Reads IsBusy for the periodic re-check. The poll runs on a thread
+    /// pool thread, and IsBusy of a list or a parent walks its children, so
+    /// a child added or removed on another thread at that moment can make
+    /// the walk throw. That read is only a backstop: treat it as still busy
+    /// and let the event or the next poll decide.
+    /// </summary>
+    private static bool IsIdleForPoll(INotifyBusy source)
+    {
+      try
+      {
+        return !source.IsBusy;
+      }
+      catch (InvalidOperationException)
+      {
+        return false;
       }
     }
   }

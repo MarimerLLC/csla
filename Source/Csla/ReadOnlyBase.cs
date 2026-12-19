@@ -2063,7 +2063,7 @@ namespace Csla
           currentHandlers = _propertyBusy;
           combinedHandlers = (BusyChangedEventHandler?)Delegate.Combine(currentHandlers, value);
         }
-        while (Interlocked.CompareExchange(ref _propertyBusy, combinedHandlers, currentHandlers) != currentHandlers);
+        while (!ReferenceEquals(Interlocked.CompareExchange(ref _propertyBusy, combinedHandlers, currentHandlers), currentHandlers));
       }
       remove
       {
@@ -2076,7 +2076,7 @@ namespace Csla
           if (ReferenceEquals(finalHandlers, currentHandlers))
             return;
         }
-        while (Interlocked.CompareExchange(ref _propertyBusy, finalHandlers, currentHandlers) != currentHandlers);
+        while (!ReferenceEquals(Interlocked.CompareExchange(ref _propertyBusy, finalHandlers, currentHandlers), currentHandlers));
       }
     }
 

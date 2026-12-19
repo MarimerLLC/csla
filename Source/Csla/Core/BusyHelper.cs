@@ -116,10 +116,10 @@ namespace Csla.Core
 
           if (ct.IsCancellationRequested)
           {
-            // ct fired during the delay; make sure the tcs is canceled so
-            // the await below throws the TaskCanceledException
-            tcs.TrySetCanceled(ct);
-            await tcs.Task.ConfigureAwait(false);
+            // ct fired during the delay; throw the TaskCanceledException
+            // from a task of our own, so an idle event that completed the
+            // tcs in the meantime cannot turn the cancellation into success
+            await Task.FromCanceled(ct).ConfigureAwait(false);
             return;
           }
 

@@ -79,6 +79,8 @@ namespace Csla.Core.FieldManager
 #if NET8_0_OR_GREATER
       var list = cache.GetOrAdd(objectType, type => 
       {
+        // run the static initializers before taking the cache lock (#5217)
+        FieldDataManager.ForceStaticFieldInit(type);
         lock (_cacheLock) 
         {
           if (cache.TryGetValue(type, out var alreadyCachedInstance))
@@ -87,13 +89,14 @@ namespace Csla.Core.FieldManager
           }
 
           var cacheInstance = AssemblyLoadContextManager.CreateCacheInstance(type, new PropertyInfoList(), OnAssemblyLoadContextUnload);
-          FieldDataManager.ForceStaticFieldInit(type);
           return cacheInstance;
         }
       }).Item2;
 #else
       var list = cache.GetOrAdd(objectType, type => 
       {
+        // run the static initializers before taking the cache lock (#5217)
+        FieldDataManager.ForceStaticFieldInit(type);
         lock (_cacheLock) 
         {
           if (cache.TryGetValue(type, out var alreadyCachedInstance)) 
@@ -101,7 +104,6 @@ namespace Csla.Core.FieldManager
             return alreadyCachedInstance;
           }
 
-          FieldDataManager.ForceStaticFieldInit(type);
           return new PropertyInfoList();
         }
       });

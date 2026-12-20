@@ -13,6 +13,7 @@ A maintenance release with business object fixes.
 **Business Objects**
 
 * [#5217](https://github.com/MarimerLLC/csla/issues/5217) Two threads using a business type for the first time no longer deadlock when one thread runs the type's static initializer (which registers its properties) while the other creates an instance or reads the type's registered properties. CSLA now runs a type's static initializers before taking any of its own locks. `FieldDataManager.ForceStaticFieldInit` takes no lock and runs the static constructor of the type and each base type, including types with no static fields; open generic types are skipped instead of throwing ([#5219](https://github.com/MarimerLLC/csla/pull/5219))
+* [#5218](https://github.com/MarimerLLC/csla/issues/5218) `WaitForIdle` no longer misses the last `BusyChanged` and then times out on an object that is already idle. Busy state changes and `BusyChanged` subscriptions are now ordered correctly across threads, and `WaitForIdle` re-checks `IsBusy` periodically as a backstop. Also fixed: the `BusyChanged` handler used by `WaitForIdle` could end the process with an unhandled exception when the caller changed a child list right after the wait returned ([#5221](https://github.com/MarimerLLC/csla/pull/5221))
 
 ## CSLA .NET version 10.3.0 release
 

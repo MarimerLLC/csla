@@ -289,10 +289,15 @@ namespace Csla.Rules
     /// </summary>
     public bool RunningAsyncRules
     {
-      get => _isBusy;
+      get => Volatile.Read(ref _isBusy);
       set
       {
         _isBusy = value;
+        // full fence: the busy flag is written before code that raises
+        // BusyChanged reads the handler list, so a WaitForIdle waiter
+        // that reads IsBusy after subscribing cannot miss both sides of
+        // that store-load race (#5218)
+        Interlocked.MemoryBarrier();
         if (_isBusy)
           BusyChanged.Reset();
         else

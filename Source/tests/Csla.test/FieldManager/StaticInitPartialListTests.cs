@@ -28,33 +28,12 @@ namespace Csla.Test.FieldManager
     [TestMethod]
     public async Task RegisteredPropertiesWhileStaticInitializerRuns_ReturnFullList()
     {
-      // the first thread starts the type's static initializer,
-      // which pauses at the gate below
-      var first = Task.Run(() =>
-      {
-        _ = PartialListRoot.FirstProperty;
-      });
+      var properties = await ReadWhileStaticInitializerPaused(
+        PartialListGate.Initializing,
+        PartialListGate.Release,
+        () => _ = PartialListRoot.FirstProperty,
+        () => Csla.Core.FieldManager.PropertyInfoManager.GetRegisteredProperties(typeof(PartialListRoot)));
 
-      var initialized = PartialListGate.Initializing.Wait(TimeSpan.FromSeconds(10));
-      initialized.Should().BeTrue("the type's static initializer never started");
-
-      // the second thread reads the registered properties of the same type
-      // while the first thread's static initializer is still running
-      var second = Task.Run(() =>
-      {
-        PartialListGate.ReaderStarted.Set();
-        return Csla.Core.FieldManager.PropertyInfoManager.GetRegisteredProperties(typeof(PartialListRoot));
-      });
-
-      var both = Task.WhenAll(first, second);
-      var completed = await Task.WhenAny(both, Task.Delay(TimeSpan.FromSeconds(15)));
-
-      completed.Should().BeSameAs(both, "reading registered properties while the static initializer ran hung (#5223)");
-
-      // surface any failure from the operations themselves
-      await both;
-
-      var properties = await second;
       properties.Select(p => p.Name).Should().Contain(nameof(PartialListRoot.First), "the first property was not registered");
       properties.Select(p => p.Name).Should().Contain(nameof(PartialListRoot.Second), "the copy missed the property registered after the gate (#5223)");
     }
@@ -62,34 +41,88 @@ namespace Csla.Test.FieldManager
     [TestMethod]
     public async Task RegisteredPropertyWhileStaticInitializerRuns_FindsLaterProperty()
     {
-      // the first thread starts the type's static initializer,
-      // which pauses at the gate below
-      var first = Task.Run(() =>
+      var property = await ReadWhileStaticInitializerPaused(
+        PartialListFindGate.Initializing,
+        PartialListFindGate.Release,
+        () => _ = PartialListFindRoot.FirstProperty,
+        () => Csla.Core.FieldManager.PropertyInfoManager.GetRegisteredProperty(typeof(PartialListFindRoot), nameof(PartialListFindRoot.Second)));
+
+      property.Should().NotBeNull("the property registered after the gate was not found (#5223)");
+    }
+
+    /// <summary>
+    /// Starts the type's static initializer on one thread and holds it at
+    /// its gate. Runs <paramref name="read"/> on a second thread, and keeps the
+    /// gate closed until that reader has started and had a second to return;
+    /// the gate is always released, with bounded waits. A reader that returns
+    /// while the initializer is still paused did not wait for it, which fails
+    /// the test.
+    /// </summary>
+    private static async Task<T> ReadWhileStaticInitializerPaused<T>(
+      ManualResetEventSlim initializing,
+      ManualResetEventSlim release,
+      Action touchType,
+      Func<T> read)
+    {
+      Task first;
+      var result = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+      bool returnedWhilePaused;
+      try
       {
-        _ = PartialListFindRoot.FirstProperty;
-      });
+        // the first thread starts the type's static initializer,
+        // which pauses at the gate until the test releases it
+        first = Task.Run(touchType);
 
-      var initialized = PartialListFindGate.Initializing.Wait(TimeSpan.FromSeconds(10));
-      initialized.Should().BeTrue("the type's static initializer never started");
+        var initialized = initializing.Wait(TimeSpan.FromSeconds(10));
+        initialized.Should().BeTrue("the type's static initializer never started");
 
-      // the second thread looks up the property that the first thread's
-      // static initializer registers after the gate
-      var second = Task.Run(() =>
+        // the second thread reads while the first thread's static
+        // initializer is still paused at the gate
+        using var reading = new ManualResetEventSlim();
+        var reader = new Thread(() =>
+        {
+          try
+          {
+            reading.Set();
+            result.SetResult(read());
+          }
+          catch (Exception ex)
+          {
+            result.SetException(ex);
+          }
+        })
+        {
+          IsBackground = true
+        };
+        reader.Start();
+
+        var started = reading.Wait(TimeSpan.FromSeconds(10));
+        started.Should().BeTrue("the reader thread never started");
+
+        // the runtime's wait for another thread's static constructor is not
+        // visible in the reader's ThreadState, so give the reader a generous
+        // window to return; a reader that waits for the initializer cannot
+        // return before the gate is released, however long the window is
+        Task.WhenAny(result.Task, Task.Delay(TimeSpan.FromSeconds(1))).Wait();
+
+        returnedWhilePaused = result.Task.IsCompleted;
+      }
+      finally
       {
-        PartialListFindGate.ReaderStarted.Set();
-        return Csla.Core.FieldManager.PropertyInfoManager.GetRegisteredProperty(typeof(PartialListFindRoot), nameof(PartialListFindRoot.Second));
-      });
+        release.Set();
+      }
 
-      var both = Task.WhenAll(first, second);
+      var both = Task.WhenAll(first, result.Task);
       var completed = await Task.WhenAny(both, Task.Delay(TimeSpan.FromSeconds(15)));
 
-      completed.Should().BeSameAs(both, "looking up a registered property while the static initializer ran hung (#5223)");
+      completed.Should().BeSameAs(both, "reading registered properties while the static initializer ran hung (#5223)");
 
       // surface any failure from the operations themselves
       await both;
 
-      var property = await second;
-      property.Should().NotBeNull("the property registered after the gate was not found (#5223)");
+      returnedWhilePaused.Should().BeFalse("the reader returned while the static initializer was still running, so it did not wait for it (#5223)");
+
+      return await result.Task;
     }
 
     [TestMethod]
@@ -144,20 +177,18 @@ namespace Csla.Test.FieldManager
 
   /// <summary>
   /// Signals that a static initializer has started, and holds it there
-  /// until the test's reader thread is on its way, so the reader is sure
-  /// to arrive while the initializer is still running.
+  /// until the test releases it, so a reader is sure to arrive while the
+  /// initializer is still running.
   /// </summary>
   public static class PartialListGate
   {
     public static readonly ManualResetEventSlim Initializing = new();
-    public static readonly ManualResetEventSlim ReaderStarted = new();
+    public static readonly ManualResetEventSlim Release = new();
 
     public static bool Pause()
     {
       Initializing.Set();
-      ReaderStarted.Wait(TimeSpan.FromSeconds(10));
-      // give the reader time to reach the registered-properties call
-      Thread.Sleep(200);
+      Release.Wait(TimeSpan.FromSeconds(15));
       return true;
     }
   }
@@ -192,20 +223,18 @@ namespace Csla.Test.FieldManager
 
   /// <summary>
   /// Signals that a static initializer has started, and holds it there
-  /// until the test's reader thread is on its way, so the reader is sure
-  /// to arrive while the initializer is still running.
+  /// until the test releases it, so a reader is sure to arrive while the
+  /// initializer is still running.
   /// </summary>
   public static class PartialListFindGate
   {
     public static readonly ManualResetEventSlim Initializing = new();
-    public static readonly ManualResetEventSlim ReaderStarted = new();
+    public static readonly ManualResetEventSlim Release = new();
 
     public static bool Pause()
     {
       Initializing.Set();
-      ReaderStarted.Wait(TimeSpan.FromSeconds(10));
-      // give the reader time to reach the registered-properties call
-      Thread.Sleep(200);
+      Release.Wait(TimeSpan.FromSeconds(15));
       return true;
     }
   }

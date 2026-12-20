@@ -6,7 +6,7 @@
 // <summary>Tests that reading registered properties while a static initializer is still running returns the full list</summary>
 //-----------------------------------------------------------------------
 
-using AwesomeAssertions;
+using FluentAssertions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 namespace Csla.Test.FieldManager

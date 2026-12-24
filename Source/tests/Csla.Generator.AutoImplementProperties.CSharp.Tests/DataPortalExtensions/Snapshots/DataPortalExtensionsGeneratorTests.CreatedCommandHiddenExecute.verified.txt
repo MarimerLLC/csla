@@ -1,0 +1,46 @@
+﻿{
+  Diagnostics: [
+    {
+      Location: /*
+    [Execute]
+    private void Execute() { }
+                 ^^^^^^^
+  }
+*/
+ Source0.cs: (11,17)-(11,24),
+      Message: The data portal extension method 'Execute' for 'OrderExistsCommand' is not generated because it would be hidden by the 'IDataPortal<T>.Execute' instance method; set DataPortalExtensions.Prefix to give the generated methods distinct names,
+      Severity: Warning,
+      WarningLevel: 1,
+      Descriptor: {
+        Id: CSLADP005,
+        Title: Generated data portal extension would be hidden,
+        HelpLink: https://github.com/MarimerLLC/csla/tree/main/docs/analyzers/CSLADP005-ExtensionNameHidden.md,
+        MessageFormat: The data portal extension method '{0}' for '{1}' is not generated because it would be hidden by the '{2}' instance method; set DataPortalExtensions.Prefix to give the generated methods distinct names,
+        Category: Csla.DataPortal,
+        DefaultSeverity: Warning,
+        IsEnabledByDefault: true
+      }
+    },
+    {
+      Location: /*
+    [Execute]
+    private void Execute() { }
+                 ^^^^^^^
+  }
+*/
+ Source0.cs: (11,17)-(11,24),
+      Message: The data portal extension method 'ExecuteAsync' for 'OrderExistsCommand' is not generated because it would be hidden by the 'IDataPortal<T>.ExecuteAsync' instance method; set DataPortalExtensions.Prefix to give the generated methods distinct names,
+      Severity: Warning,
+      WarningLevel: 1,
+      Descriptor: {
+        Id: CSLADP005,
+        Title: Generated data portal extension would be hidden,
+        HelpLink: https://github.com/MarimerLLC/csla/tree/main/docs/analyzers/CSLADP005-ExtensionNameHidden.md,
+        MessageFormat: The data portal extension method '{0}' for '{1}' is not generated because it would be hidden by the '{2}' instance method; set DataPortalExtensions.Prefix to give the generated methods distinct names,
+        Category: Csla.DataPortal,
+        DefaultSeverity: Warning,
+        IsEnabledByDefault: true
+      }
+    }
+  ]
+}

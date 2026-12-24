@@ -592,6 +592,152 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalExtensio
       await VerifyWithDiagnostics(source);
     }
 
+    [TestMethod(DisplayName = "A command executed without criteria gets a command overload and create-and-execute methods")]
+    public async Task CreatedCommand()
+    {
+      var source = """
+        using Csla;
+        using System.Threading.Tasks;
+
+        namespace TestApp
+        {
+          public interface IDal { }
+          internal class InternalCriteria { }
+
+          [DataPortalExtensions(Prefix = "Typed")]
+          public partial class OrderExistsCommand : CommandBase<OrderExistsCommand>
+          {
+            [Create, RunLocal]
+            private void Create() { }
+
+            [Create, RunLocal]
+            private void Create(string orderNumber, bool strict = true) { }
+
+            [Create]
+            private Task CreateAsync(int portal, int __invoker, int __command, [Inject] IDal dal) => Task.CompletedTask;
+
+            [Create]
+            private void Create(InternalCriteria criteria) { }
+
+            [Create]
+            [NoDataPortalExtension]
+            private void Create(long id) { }
+
+            [Execute]
+            private Task Execute([Inject] IDal dal) => Task.CompletedTask;
+          }
+        }
+        """;
+
+      await Verify(source);
+    }
+
+    [TestMethod(DisplayName = "Create-and-execute methods are generated when the execute extensions would be hidden")]
+    public async Task CreatedCommandHiddenExecute()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          [DataPortalExtensions]
+          public partial class OrderExistsCommand : CommandBase<OrderExistsCommand>
+          {
+            [Create]
+            private void CreateFor(string orderNumber) { }
+
+            [Execute]
+            private void Execute() { }
+          }
+        }
+        """;
+
+      await VerifyWithDiagnostics(source);
+    }
+
+    [TestMethod(DisplayName = "The command methods follow the async suffix and sync settings")]
+    public async Task CreatedCommandAsyncOnly()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          [DataPortalExtensions(Prefix = "Typed")]
+          public partial class OrderExistsCommand : CommandBase<OrderExistsCommand>
+          {
+            [Create]
+            private void Create(string orderNumber) { }
+
+            [Execute]
+            private void Execute() { }
+          }
+        }
+        """;
+
+      await VerifyWithDiagnostics(source, Options(("CslaDataPortalExtensionsAsyncSuffix", "none"), ("CslaGenerateSyncDataPortalExtensions", "false")));
+    }
+
+    [TestMethod(DisplayName = "Command methods are not generated without an eligible execute method, or when an operation already has the signature")]
+    public async Task CommandMethodsNotGenerated()
+    {
+      var source = """
+        using Csla;
+
+        namespace TestApp
+        {
+          [DataPortalExtensions]
+          public partial class CriteriaCommand : CommandBase<CriteriaCommand>
+          {
+            [Create]
+            private void New(int id) { }
+
+            [Execute]
+            private void Run(int id) { }
+          }
+
+          [DataPortalExtensions]
+          public partial class ExcludedCommand : CommandBase<ExcludedCommand>
+          {
+            [Create]
+            private void New(int id) { }
+
+            [Execute]
+            [NoDataPortalExtension]
+            private void Run() { }
+          }
+
+          [DataPortalExtensions]
+          public partial class NotACommand : BusinessBase<NotACommand>
+          {
+            [Create]
+            private void New(int id) { }
+
+            [Execute]
+            private void Run() { }
+          }
+
+          [DataPortalExtensions]
+          public partial class ConflictingCommand : CommandBase<ConflictingCommand>
+          {
+            [Create]
+            private void New(int id) { }
+
+            [Execute]
+            private void Run() { }
+
+            [Execute]
+            private void Run(ConflictingCommand other) { }
+
+            [Execute]
+            private void CreateAndExecute(int id) { }
+          }
+        }
+        """;
+
+      await VerifyWithDiagnostics(source);
+    }
+
     [TestMethod(DisplayName = "An invalid assembly prefix is reported on the assembly attribute")]
     public async Task AssemblyAttributeInvalidPrefix()
     {

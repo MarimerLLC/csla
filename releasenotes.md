@@ -8,9 +8,13 @@ Release notes for CSLA 10 are maintained on the [v10.x branch](https://github.co
 
 ## CSLA .NET version 11.0.1 release
 
-A maintenance release with business object fixes.
+A maintenance release with business object fixes, and more generated data portal extension methods for commands.
 
 ### Changes
+
+**Data Portal**
+
+* [#5230](https://github.com/MarimerLLC/csla/issues/5230) For commands with an `[Execute]` method without criteria, `[DataPortalExtensions]` now also generates an overload that takes the command object, and a `CreateAndExecute` method for each `[Create]` method, so `await portal.PortalCreateAndExecuteAsync("4711", true)` replaces a create call followed by an execute call. See [Data portal extensions generator](docs/data-portal-extensions-generator.md#commands-that-are-created-and-then-executed)
 
 **Business Objects**
 

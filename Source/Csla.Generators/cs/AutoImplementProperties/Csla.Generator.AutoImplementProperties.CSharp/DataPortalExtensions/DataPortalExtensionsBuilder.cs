@@ -26,6 +26,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
   {
     private const string ReceiverName = "portal";
     private const string InvokerName = "__invoker";
+    private const string CommandName = "command";
+    private const string CommandLocalName = "__command";
+    private const string CreateAndExecuteName = "CreateAndExecute";
 
     /// <summary>
     /// Build the generated source for a business type.
@@ -68,7 +71,18 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
         if (!isFirst)
           writer.WriteLineNoTabs(string.Empty);
         isFirst = false;
-        AppendMethod(writer, type, method);
+        switch (method.Form)
+        {
+          case ExtensionForm.ExecuteCommand:
+            AppendExecuteCommandMethod(writer, type, method);
+            break;
+          case ExtensionForm.CreateAndExecute:
+            AppendCreateAndExecuteMethod(writer, type, method);
+            break;
+          default:
+            AppendMethod(writer, type, method);
+            break;
+        }
       }
 
       CloseBlock(writer);
@@ -132,6 +146,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
       var result = new List<ExtensionMethod>();
       var signatures = new HashSet<string>(StringComparer.Ordinal);
       var (_, collisions) = DataPortalOperationsBuilder.SelectNamedDispatchMethods(model.Methods);
+      var createMethods = new List<OperationMethodModel>();
+      OperationMethodModel? executeMethod = null;
 
       foreach (var method in model.Methods)
       {
@@ -152,11 +168,16 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
           continue;
         }
 
+        if (method.Kind == "Create")
+          createMethods.Add(method);
+        else if (method.Kind == "Execute" && criteria.Count == 0)
+          executeMethod ??= method;
+
         var baseName = GetBaseName(method.MethodName.TrimStart('@'));
         var isChild = method.Kind is "CreateChild" or "FetchChild";
         var receiverInterface = isChild ? "IChildDataPortal" : "IDataPortal";
         var hiddenNames = isChild ? options.ChildHiddenNames : options.RootHiddenNames;
-        var parameterTypes = string.Join(",", criteria.Select(p => p.PatternTypeDisplay + (p.IsNullableValueType ? "?" : string.Empty)));
+        var parameterTypes = GetParameterTypes(criteria);
 
         foreach (var isAsync in options.GenerateSync ? new[] { true, false } : new[] { true })
         {
@@ -177,8 +198,42 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
         }
       }
 
+      if (type.IsCommandObject && executeMethod is not null)
+        AddCommandMethods(model, executeMethod, createMethods, signatures, result);
+
       return result;
     }
+
+    /// <summary>
+    /// Adds the extension methods for a command object that is created first
+    /// and then executed: an overload that executes an existing command
+    /// object, and one create-and-execute method for each Create operation.
+    /// </summary>
+    /// <remarks>
+    /// These are additional to the methods generated for each operation, so
+    /// one that would be hidden, or would duplicate the extension method of
+    /// an operation, is left out without a diagnostic.
+    /// </remarks>
+    private static void AddCommandMethods(ExtensionGenerationModel model, OperationMethodModel executeMethod,
+      List<OperationMethodModel> createMethods, HashSet<string> signatures, List<ExtensionMethod> result)
+    {
+      Add(executeMethod, GetBaseName(executeMethod.MethodName.TrimStart('@')), model.Type.FullyQualifiedName, ExtensionForm.ExecuteCommand);
+      foreach (var createMethod in createMethods)
+        Add(createMethod, CreateAndExecuteName, GetParameterTypes(createMethod.CriteriaParameters), ExtensionForm.CreateAndExecute);
+
+      void Add(OperationMethodModel method, string baseName, string parameterTypes, ExtensionForm form)
+      {
+        foreach (var isAsync in model.Options.GenerateSync ? new[] { true, false } : new[] { true })
+        {
+          var name = model.Type.Prefix + baseName + (isAsync ? model.Options.AsyncSuffix : string.Empty);
+          if (!model.Options.RootHiddenNames.Contains(name) && signatures.Add($"IDataPortal.{name}({parameterTypes})"))
+            result.Add(new ExtensionMethod(method, name, isAsync, false, form));
+        }
+      }
+    }
+
+    private static string GetParameterTypes(IEnumerable<OperationParameterModel> criteria)
+      => string.Join(",", criteria.Select(p => p.PatternTypeDisplay + (p.IsNullableValueType ? "?" : string.Empty)));
 
     /// <summary>
     /// The operation method name without an Async suffix.
@@ -196,9 +251,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
       var criteriaNames = new HashSet<string>(criteria.Select(p => p.Name.TrimStart('@')), StringComparer.Ordinal);
       var receiver = GetUniqueName(ReceiverName, criteriaNames);
       var invoker = GetUniqueName(InvokerName, criteriaNames);
-      var visibility = type.Visibility == TypeVisibility.Public && criteria.All(p => p.Visibility == TypeVisibility.Public)
-        ? "public"
-        : "internal";
+      var visibility = GetVisibility(type, criteria);
 
       var returnType = (extension.IsAsync, isDelete) switch
       {
@@ -215,18 +268,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
         ? $"global::Csla.IChildDataPortalOperationInvoker<{type.FullyQualifiedName}>"
         : $"global::Csla.IDataPortalOperationInvoker<{type.FullyQualifiedName}>";
 
-      var parameters = new List<string> { $"this {portalType} {receiver}" };
-      foreach (var parameter in criteria)
-      {
-        var declaration = $"{(parameter.IsParams ? "params " : string.Empty)}{parameter.TypeDisplay} {parameter.Name}";
-        if (parameter.DefaultValueExpression is not null)
-          declaration += $" = {parameter.DefaultValueExpression}";
-        parameters.Add(declaration);
-      }
-
-      var criteriaArray = criteria.Count == 0
-        ? "global::System.Array.Empty<object?>()"
-        : $"new object?[] {{ {string.Join(", ", criteria.Select(p => p.Name))} }}";
+      var parameters = GetParameterDeclarations($"this {portalType} {receiver}", criteria);
+      var criteriaArray = GetCriteriaArray(criteria);
 
       var portalMethod = method.Kind + (extension.IsAsync ? "Async" : string.Empty);
       var invokerMethod = method.Kind + "ByOperation" + (extension.IsAsync ? "Async" : string.Empty);
@@ -240,7 +283,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
       writer.WriteLine($"/// Invokes the <c>{Escape(method.MethodDisplay)}</c> {method.Kind} operation of <see cref=\"{type.FullyQualifiedName}\"/>.");
       writer.WriteLine("/// </summary>");
       writer.WriteLine($"[global::Csla.GeneratedDataPortalExtension(\"{portalMethod}\")]");
-      writer.WriteLine($"{visibility} static {returnType} {OperationDiscovery.EscapeIdentifier(extension.Name)}({string.Join(", ", parameters)})");
+      writer.WriteLine($"{visibility} static {returnType} {OperationDiscovery.EscapeIdentifier(extension.Name)}({parameters})");
       OpenBlock(writer);
       writer.WriteLine($"if ({receiver} is {invokerType} {invoker})");
       writer.Indent++;
@@ -261,6 +304,85 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
       }
       CloseBlock(writer);
     }
+
+    /// <summary>
+    /// Appends the method that executes an existing command object.
+    /// </summary>
+    private static void AppendExecuteCommandMethod(IndentedTextWriter writer, ExtensionTypeModel type, ExtensionMethod extension)
+    {
+      var visibility = type.Visibility == TypeVisibility.Public ? "public" : "internal";
+      var returnType = extension.IsAsync
+        ? $"global::System.Threading.Tasks.Task<{type.FullyQualifiedName}>"
+        : type.FullyQualifiedName;
+      var portalMethod = extension.IsAsync ? "ExecuteAsync" : "Execute";
+
+      writer.WriteLine("/// <summary>");
+      writer.WriteLine($"/// Executes an existing <see cref=\"{type.FullyQualifiedName}\"/> command object, invoking its <c>{Escape(extension.Method.MethodDisplay)}</c> Execute operation.");
+      writer.WriteLine("/// </summary>");
+      writer.WriteLine($"{visibility} static {returnType} {OperationDiscovery.EscapeIdentifier(extension.Name)}(this global::Csla.IDataPortal<{type.FullyQualifiedName}> {ReceiverName}, {type.FullyQualifiedName} {CommandName})");
+      writer.Indent++;
+      writer.WriteLine($"=> {ReceiverName}.{portalMethod}({CommandName});");
+      writer.Indent--;
+    }
+
+    /// <summary>
+    /// Appends the method that creates a command object using a Create
+    /// operation, and then executes it.
+    /// </summary>
+    private static void AppendCreateAndExecuteMethod(IndentedTextWriter writer, ExtensionTypeModel type, ExtensionMethod extension)
+    {
+      var method = extension.Method;
+      var criteria = method.CriteriaParameters.ToList();
+      var criteriaNames = new HashSet<string>(criteria.Select(p => p.Name.TrimStart('@')), StringComparer.Ordinal);
+      var receiver = GetUniqueName(ReceiverName, criteriaNames);
+      var invoker = GetUniqueName(InvokerName, criteriaNames);
+      var command = GetUniqueName(CommandLocalName, criteriaNames);
+      var criteriaArray = GetCriteriaArray(criteria);
+      var parameters = GetParameterDeclarations($"this global::Csla.IDataPortal<{type.FullyQualifiedName}> {receiver}", criteria);
+      var returnType = extension.IsAsync
+        ? $"async global::System.Threading.Tasks.Task<{type.FullyQualifiedName}>"
+        : type.FullyQualifiedName;
+      var asyncSuffix = extension.IsAsync ? "Async" : string.Empty;
+      var awaitKeyword = extension.IsAsync ? "await " : string.Empty;
+
+      // The awaits keep the caller's synchronization context, as they do
+      // when the caller creates and executes the command in two steps.
+      writer.WriteLine("/// <summary>");
+      writer.WriteLine($"/// Creates a <see cref=\"{type.FullyQualifiedName}\"/> command object using its <c>{Escape(method.MethodDisplay)}</c> Create operation, and then executes it.");
+      writer.WriteLine("/// </summary>");
+      writer.WriteLine($"{GetVisibility(type, criteria)} static {returnType} {OperationDiscovery.EscapeIdentifier(extension.Name)}({parameters})");
+      OpenBlock(writer);
+      writer.WriteLine($"var {command} = {receiver} is global::Csla.IDataPortalOperationInvoker<{type.FullyQualifiedName}> {invoker}");
+      writer.Indent++;
+      writer.WriteLine($"? {awaitKeyword}{invoker}.CreateByOperation{asyncSuffix}(\"{method.OperationName}\", {(method.RunLocal ? "true" : "false")}, {criteriaArray})");
+      writer.WriteLine($": {awaitKeyword}{receiver}.Create{asyncSuffix}({(criteria.Count == 0 ? string.Empty : criteriaArray)});");
+      writer.Indent--;
+      writer.WriteLine($"return {awaitKeyword}{receiver}.Execute{asyncSuffix}({command});");
+      CloseBlock(writer);
+    }
+
+    private static string GetVisibility(ExtensionTypeModel type, List<OperationParameterModel> criteria)
+      => type.Visibility == TypeVisibility.Public && criteria.All(p => p.Visibility == TypeVisibility.Public)
+        ? "public"
+        : "internal";
+
+    private static string GetParameterDeclarations(string receiverDeclaration, List<OperationParameterModel> criteria)
+    {
+      var parameters = new List<string> { receiverDeclaration };
+      foreach (var parameter in criteria)
+      {
+        var declaration = $"{(parameter.IsParams ? "params " : string.Empty)}{parameter.TypeDisplay} {parameter.Name}";
+        if (parameter.DefaultValueExpression is not null)
+          declaration += $" = {parameter.DefaultValueExpression}";
+        parameters.Add(declaration);
+      }
+      return string.Join(", ", parameters);
+    }
+
+    private static string GetCriteriaArray(List<OperationParameterModel> criteria)
+      => criteria.Count == 0
+        ? "global::System.Array.Empty<object?>()"
+        : $"new object?[] {{ {string.Join(", ", criteria.Select(p => p.Name))} }}";
 
     /// <summary>
     /// Returns a name for a generated parameter or local that does not
@@ -290,6 +412,22 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
     /// <summary>
     /// A generated extension method for an operation method.
     /// </summary>
-    internal sealed record ExtensionMethod(OperationMethodModel Method, string Name, bool IsAsync, bool IsChild);
+    internal sealed record ExtensionMethod(OperationMethodModel Method, string Name, bool IsAsync, bool IsChild,
+      ExtensionForm Form = ExtensionForm.Operation);
+
+    /// <summary>
+    /// What a generated extension method does.
+    /// </summary>
+    internal enum ExtensionForm
+    {
+      /// <summary>Invokes the operation method with its criteria.</summary>
+      Operation,
+
+      /// <summary>Executes an existing command object.</summary>
+      ExecuteCommand,
+
+      /// <summary>Creates a command object using the (Create) operation method, then executes it.</summary>
+      CreateAndExecute
+    }
   }
 }

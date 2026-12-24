@@ -252,6 +252,53 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
+    public async Task CreateAndExecuteAsync_CreatesThenExecutes()
+    {
+      var cmd = await _testHost.GetDataPortal<ExtensionCreatedCommand>().PortalCreateAndExecuteAsync("abc", 3);
+
+      cmd.CreateDispatch.Should().Be(DispatchPath.Named);
+      cmd.Result.Should().Be("abcabcabc");
+    }
+
+    [TestMethod]
+    public void CreateAndExecute_Sync_CreatesThenExecutes()
+    {
+      var cmd = _testHost.GetDataPortal<ExtensionCreatedCommand>().PortalCreateAndExecute("x", 2);
+
+      cmd.CreateDispatch.Should().Be(DispatchPath.Named);
+      cmd.Result.Should().Be("xx");
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_ExistingCommand_KeepsCreatedState()
+    {
+      var portal = _testHost.GetDataPortal<ExtensionCreatedCommand>();
+      var cmd = await portal.PortalNewAsync("ab", 2);
+
+      cmd = await portal.PortalRunAsync(cmd);
+
+      cmd.Result.Should().Be("abab");
+    }
+
+    [TestMethod]
+    public void Execute_Sync_ExistingCommand_KeepsCreatedState()
+    {
+      var portal = _testHost.GetDataPortal<ExtensionCreatedCommand>();
+
+      var cmd = portal.PortalRun(portal.PortalNew("ab", 1));
+
+      cmd.Result.Should().Be("ab");
+    }
+
+    [TestMethod]
+    public async Task ExecuteAsync_WithoutCommand_DoesNotCreate()
+    {
+      var cmd = await _testHost.GetDataPortal<ExtensionCreatedCommand>().PortalRunAsync();
+
+      cmd.Result.Should().Be("<not created>");
+    }
+
+    [TestMethod]
     public async Task CreateChildAsync_UsesNamedDispatch()
     {
       var child = await _testHost.GetChildDataPortal<ExtensionChild>().PortalNewChildAsync("kid");
@@ -683,6 +730,54 @@ namespace Csla.Test.DataPortal
       {
         Dispatch = DispatchPath.Current();
         Result = value * 2;
+      }
+    }
+
+    [DataPortalExtensions(Prefix = "Portal")]
+    public partial class ExtensionCreatedCommand : CommandBase<ExtensionCreatedCommand>
+    {
+      public static readonly PropertyInfo<string> CreateDispatchProperty = RegisterProperty<string>(nameof(CreateDispatch));
+      public string CreateDispatch
+      {
+        get => ReadProperty(CreateDispatchProperty);
+        private set => LoadProperty(CreateDispatchProperty, value);
+      }
+
+      public static readonly PropertyInfo<string> TextProperty = RegisterProperty<string>(nameof(Text));
+      public string Text
+      {
+        get => ReadProperty(TextProperty);
+        private set => LoadProperty(TextProperty, value);
+      }
+
+      public static readonly PropertyInfo<int> CountProperty = RegisterProperty<int>(nameof(Count));
+      public int Count
+      {
+        get => ReadProperty(CountProperty);
+        private set => LoadProperty(CountProperty, value);
+      }
+
+      public static readonly PropertyInfo<string> ResultProperty = RegisterProperty<string>(nameof(Result));
+      public string Result
+      {
+        get => ReadProperty(ResultProperty);
+        private set => LoadProperty(ResultProperty, value);
+      }
+
+      [Create, RunLocal]
+      private void New(string text, int count)
+      {
+        CreateDispatch = DispatchPath.Current();
+        Text = text;
+        Count = count;
+      }
+
+      [Execute]
+      private async Task Run([Inject] ExtensionTestDal dal)
+      {
+        _ = dal;
+        await Task.Yield();
+        Result = Count == 0 ? "<not created>" : string.Concat(Enumerable.Repeat(Text, Count));
       }
     }
 

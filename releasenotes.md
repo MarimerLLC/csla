@@ -14,7 +14,7 @@ A maintenance release with business object fixes, and more generated data portal
 
 **Data Portal**
 
-* [#5230](https://github.com/MarimerLLC/csla/issues/5230) For commands with an `[Execute]` method without criteria, `[DataPortalExtensions]` now also generates an overload that takes the command object, and a `CreateAndExecute` method for each `[Create]` method, so `await portal.PortalCreateAndExecuteAsync("4711", true)` replaces a create call followed by an execute call. See [Data portal extensions generator](docs/data-portal-extensions-generator.md#commands-that-are-created-and-then-executed)
+* [#5230](https://github.com/MarimerLLC/csla/issues/5230) For commands with an `[Execute]` method without criteria, `[DataPortalExtensions]` now also generates an overload that takes the command object, and a `CreateAndExecute` method for each `[Create]` method, so `await portal.PortalCreateAndExecuteAsync("4711", true)` replaces a create call followed by an execute call. See [Data portal extensions generator](docs/data-portal-extensions-generator.md#commands-that-are-created-and-then-executed) ([#5231](https://github.com/MarimerLLC/csla/pull/5231))
 
 **Business Objects**
 

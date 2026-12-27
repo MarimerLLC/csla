@@ -37,7 +37,7 @@ public class CollectionIdentityBenchmark
   public Task<CollectionIdentityBenchmarkTestList> Create() => _listPortal.CreateAsync(NumberOfItems);
 }
 
-public class CollectionIdentityBenchmarkTestList : BusinessListBase<CollectionIdentityBenchmarkTestList, CollectionIdentityBenchmarkTestChild>
+public partial class CollectionIdentityBenchmarkTestList : BusinessListBase<CollectionIdentityBenchmarkTestList, CollectionIdentityBenchmarkTestChild>
 {
   [Create]
   private async Task Create(int numberOfItems, [Inject] IChildDataPortal<CollectionIdentityBenchmarkTestChild> cdp)

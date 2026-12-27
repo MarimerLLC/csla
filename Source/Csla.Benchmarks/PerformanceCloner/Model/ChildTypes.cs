@@ -2,7 +2,7 @@
 
 namespace PropertyPerf.Client.Model;
 
-public class ChildType1 : BusinessBase<ChildType1>
+public partial class ChildType1 : BusinessBase<ChildType1>
 {
     public static readonly PropertyInfo<int> IdProperty = RegisterProperty<int>(nameof(Id));
     public int Id

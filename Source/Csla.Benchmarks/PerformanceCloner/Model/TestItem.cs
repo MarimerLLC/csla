@@ -2,7 +2,7 @@
 
 namespace PropertyPerf.Client.Model;
 #nullable disable
-public class TestItem : BusinessBase<TestItem>
+public partial class TestItem : BusinessBase<TestItem>
 {
   [Create, Fetch]
   [RunLocal]

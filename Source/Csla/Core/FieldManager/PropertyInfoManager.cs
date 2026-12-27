@@ -167,8 +167,9 @@ namespace Csla.Core.FieldManager
     /// The business object type.
     /// </param>
     /// <remarks>
-    /// Registered property information is only available after at least one instance
-    /// of the object type has been created within the current AppDomain.
+    /// The type's static initializers run, or are waited for when another thread
+    /// is running them, before the list is copied, so the copy holds every
+    /// property the type registers.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="objectType"/> is <see langword="null"/>.</exception>
     public static PropertyInfoList GetRegisteredProperties([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type objectType)
@@ -179,6 +180,13 @@ namespace Csla.Core.FieldManager
       // return a copy of the list to avoid
       // possible locking issues
       var list = GetPropertyListCache(objectType);
+
+      // the list is locked once the field manager consolidated it, which happens only after the
+      // type's static initializers ran; until then, wait for any static constructor that another
+      // thread is still running, so the copy holds every registered property (#5223)
+      if (!list.IsLocked)
+        FieldDataManager.ForceStaticFieldInit(objectType);
+
       lock (list)
         return new PropertyInfoList(list);
     }

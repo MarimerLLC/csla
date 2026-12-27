@@ -188,7 +188,8 @@ namespace Csla.Test.FieldManager
     public static bool Pause()
     {
       Initializing.Set();
-      Release.Wait(TimeSpan.FromSeconds(15));
+      if (!Release.Wait(TimeSpan.FromSeconds(15)))
+        throw new TimeoutException("the test never released the static initializer");
       return true;
     }
   }
@@ -234,7 +235,8 @@ namespace Csla.Test.FieldManager
     public static bool Pause()
     {
       Initializing.Set();
-      Release.Wait(TimeSpan.FromSeconds(15));
+      if (!Release.Wait(TimeSpan.FromSeconds(15)))
+        throw new TimeoutException("the test never released the static initializer");
       return true;
     }
   }

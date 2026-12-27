@@ -11,16 +11,16 @@ namespace WinSortFilter
       InitializeComponent();
     }
 
-    private void Form1_Load(object sender, EventArgs e)
+    private async void Form1_Load(object sender, EventArgs e)
     {
       var listPortal = Program.ApplicationContext.GetRequiredService<IDataPortal<DataList>>();
       var itemPortal = Program.ApplicationContext.GetRequiredService<IChildDataPortal<Data>>();
       var list = listPortal.Create();
-      list.Add(itemPortal.CreateChild(213, "abc"));
-      list.Add(itemPortal.CreateChild(113, "qwe"));
-      list.Add(itemPortal.CreateChild(413, "zcx"));
-      list.Add(itemPortal.CreateChild(233, "abc"));
-      list.Add(itemPortal.CreateChild(215, "ler"));
+      list.Add(await itemPortal.CreateChildAsync(213, "abc"));
+      list.Add(await itemPortal.CreateChildAsync(113, "qwe"));
+      list.Add(await itemPortal.CreateChildAsync(413, "zcx"));
+      list.Add(await itemPortal.CreateChildAsync(233, "abc"));
+      list.Add(await itemPortal.CreateChildAsync(215, "ler"));
 
       this.dataListBindingSource.DataSource = list;
 

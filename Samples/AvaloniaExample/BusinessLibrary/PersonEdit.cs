@@ -29,7 +29,7 @@ public sealed partial class PersonEdit : BusinessBase<PersonEdit>
   }
 
   [Create]
-  private void Create()
+  private async Task Create()
   {
     using (BypassPropertyChecks)
     {
@@ -37,7 +37,7 @@ public sealed partial class PersonEdit : BusinessBase<PersonEdit>
       Name = string.Empty;
     }
 
-    BusinessRules.CheckRules();
+    await BusinessRules.CheckRulesAsync();
   }
 
   [Fetch]

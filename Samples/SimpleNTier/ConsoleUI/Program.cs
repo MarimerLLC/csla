@@ -25,7 +25,7 @@ try
   var obj = portal.Fetch(441);
   PrintOrder(obj);
   obj.CustomerName = "oops";
-  obj = obj.Save();
+  obj = await obj.SaveAsync();
   PrintOrder(obj);
 }
 catch (Exception ex)

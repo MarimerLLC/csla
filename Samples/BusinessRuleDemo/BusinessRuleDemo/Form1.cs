@@ -10,8 +10,13 @@ namespace BusinessRuleDemo
     public Form1()
     {
       InitializeComponent();
+    }
 
-      var root = App.ApplicationContext.GetRequiredService<IDataPortal<Root>>().Create();
+    protected override async void OnLoad(System.EventArgs e)
+    {
+      base.OnLoad(e);
+
+      var root = await App.ApplicationContext.GetRequiredService<IDataPortal<Root>>().CreateAsync();
       statesNVLBindingSource.DataSource = App.ApplicationContext.GetRequiredService<IDataPortal<StatesNVL>>().Fetch();
       countryNVLBindingSource.DataSource = App.ApplicationContext.GetRequiredService<IDataPortal<CountryNVL>>().Fetch();
       rootBindingSource.DataSource = root;

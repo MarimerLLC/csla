@@ -16,12 +16,11 @@ namespace IntegrationRules.Test
     }
 
     [TestMethod()]
-    public void TestSyncRule()
+    public async Task TestSyncRule()
     {
       // using default constructor
-      // call CheckRules
-      CheckRules();
-      // wait for sync and async rules to complete
+      // run the rules and wait for sync and async rules to complete
+      await CheckRulesAsync();
       Assert.IsTrue(BusinessObject.BrokenRulesCollection.Any(p => p.Property == Root.NameProperty.Name));
     }
 

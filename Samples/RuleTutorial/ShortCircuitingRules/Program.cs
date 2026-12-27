@@ -29,14 +29,14 @@ namespace ShortCircuitingRules
     /// <param name="args">
     /// The args.
     /// </param>
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
       var provider = services.BuildServiceProvider();
       ApplicationContext = provider.GetRequiredService<ApplicationContext>();
 
-      var root = Root.NewEditableRoot();
+      var root = await Root.NewEditableRootAsync();
       var idei = (IDataErrorInfo)root;
 
       var err1 = idei[Root.NameProperty.Name];
@@ -50,7 +50,7 @@ namespace ShortCircuitingRules
       Console.WriteLine();
 
 
-      root = Root.GetEditableRoot();
+      root = await Root.GetEditableRootAsync();
       idei = (IDataErrorInfo)root;
       err1 = idei[Root.NameProperty.Name];
       err2 = idei[Root.Num1Property.Name];

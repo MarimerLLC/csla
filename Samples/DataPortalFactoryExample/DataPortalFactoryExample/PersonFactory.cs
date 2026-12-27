@@ -7,20 +7,20 @@ namespace DataPortalFactoryExample
     public PersonFactory(ApplicationContext applicationContext)
       : base(applicationContext) { }
 
-    public PersonEdit Create()
+    public async Task<PersonEdit> Create()
     {
       var result = ApplicationContext.CreateInstanceDI<PersonEdit>();
       LoadProperty(result, PersonEdit.NameProperty, "Xiaoping");
-      CheckRules(result);
+      await CheckRulesAsync(result);
       MarkNew(result);
       return result;
     }
 
-    public PersonEdit Fetch()
+    public async Task<PersonEdit> Fetch()
     {
       var result = ApplicationContext.CreateInstanceDI<PersonEdit>();
       LoadProperty(result, PersonEdit.NameProperty, "Xiaoping");
-      CheckRules(result);
+      await CheckRulesAsync(result);
       MarkOld(result);
       return result;
     }

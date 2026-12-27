@@ -4,6 +4,7 @@ using Csla;
 using Csla.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Threading.Tasks;
 
 namespace CslaFastStart
 {
@@ -11,7 +12,7 @@ namespace CslaFastStart
   {
     private static IServiceProvider ServiceProvider { get; set; }
 
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
@@ -21,7 +22,7 @@ namespace CslaFastStart
       var dpFactory = ServiceProvider.GetRequiredService<IDataPortalFactory>();
 
       Console.WriteLine("Creating a new person");
-      var person = dpFactory.GetPortal<PersonEdit>().Create();
+      var person = await dpFactory.GetPortal<PersonEdit>().CreateAsync();
       Console.Write("Enter first name: ");
       person.FirstName = Console.ReadLine();
       Console.Write("Enter last name: ");

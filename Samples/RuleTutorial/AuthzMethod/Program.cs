@@ -28,7 +28,7 @@ namespace AuthzMethod
     /// <param name="args">
     /// The args.
     /// </param>
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
@@ -38,7 +38,7 @@ namespace AuthzMethod
       Console.WriteLine("This sample shows how to create Authz for your own methods on a business object.");
       try
       {
-        var root = Root.NewEditableRoot();
+        var root = await Root.NewEditableRootAsync();
         root.DoCalc();
       }
       catch (Exception ex)

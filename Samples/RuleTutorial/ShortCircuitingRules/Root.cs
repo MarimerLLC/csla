@@ -128,10 +128,10 @@ namespace ShortCircuitingRules
     /// </summary>
     /// <returns>
     /// </returns>
-    public static Root NewEditableRoot()
+    public static async Task<Root> NewEditableRootAsync()
     {
       var portal = Program.ApplicationContext.GetRequiredService<IDataPortal<Root>>();
-      return portal.Create();
+      return await portal.CreateAsync();
     }
 
     /// <summary>
@@ -139,10 +139,10 @@ namespace ShortCircuitingRules
     /// </summary>
     /// <returns>
     /// </returns>
-    public static Root GetEditableRoot()
+    public static async Task<Root> GetEditableRootAsync()
     {
       var portal = Program.ApplicationContext.GetRequiredService<IDataPortal<Root>>();
-      return portal.Fetch();
+      return await portal.FetchAsync();
     }
 
     #endregion
@@ -153,18 +153,18 @@ namespace ShortCircuitingRules
     /// The data portal_ create.
     /// </summary>
     [Create]
-    private void DataPortal_Create()
+    private async Task DataPortal_Create()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     /// <summary>
     /// The data portal_ fetch.
     /// </summary>
     [Fetch]
-    private void DataPortal_Fetch()
+    private async Task DataPortal_Fetch()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     #endregion

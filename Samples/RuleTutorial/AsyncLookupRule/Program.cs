@@ -28,14 +28,14 @@ namespace AsyncLookupRule
     /// <param name="args">
     /// The args.
     /// </param>
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
       var provider = services.BuildServiceProvider();
       ApplicationContext = provider.GetRequiredService<ApplicationContext>();
 
-      var root = Root.NewEditableRoot();
+      var root = await Root.NewEditableRootAsync();
       root.ValidationComplete += (o, e) =>
                                    {
                                      var obj = (Root) o;

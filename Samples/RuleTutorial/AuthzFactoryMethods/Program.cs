@@ -28,7 +28,7 @@ namespace AuthzFactoryMethods
     /// <param name="args">
     /// The args.
     /// </param>
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
@@ -40,7 +40,7 @@ namespace AuthzFactoryMethods
       Console.WriteLine("Child dataportal does not check authorization.");
       try
       {
-        Root.NewEditableRoot();
+        await Root.NewEditableRootAsync();
       }
       catch (Exception ex)
       {
@@ -67,7 +67,7 @@ namespace AuthzFactoryMethods
       
       try
       {
-        var root = Root2.NewEditableRoot();
+        var root = await Root2.NewEditableRootAsync();
         root = root.Save(true);
       }
       catch (Exception ex)

@@ -95,10 +95,10 @@ namespace NullablePropertiesExample
     }
 
     [Create]
-    private void Create([Inject] IChildDataPortal<LineItemList> lineItemsPortal)
+    private async Task Create([Inject] IChildDataPortal<LineItemList> lineItemsPortal)
     {
-      LoadProperty(LineItemsProperty, lineItemsPortal.CreateChild());
-      BusinessRules.CheckRules();
+      LoadProperty(LineItemsProperty, await lineItemsPortal.CreateChildAsync());
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]

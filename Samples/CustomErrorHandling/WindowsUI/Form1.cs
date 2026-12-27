@@ -12,12 +12,12 @@ namespace WindowsUI
       InitializeComponent();
     }
 
-    private void Form1_Load(object sender, EventArgs e)
+    private async void Form1_Load(object sender, EventArgs e)
     {
       var portal = App.ApplicationContext.GetRequiredService<IDataPortal<Order>>();
       try
       {
-        var result = portal.Create();
+        var result = await portal.CreateAsync();
         this.cslaActionExtender1.ResetActionBehaviors(result);
       }
       catch (DataPortalException ex)

@@ -30,11 +30,11 @@ namespace WinSortFilter
     }
 
     [CreateChild]
-    private void Create(int id, string name)
+    private async Task Create(int id, string name)
     {
       Id = id;
       Name = name;
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
   }
 }

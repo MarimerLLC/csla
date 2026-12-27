@@ -10,14 +10,14 @@ namespace AddonPropertyRules
   {
     public static ApplicationContext ApplicationContext { get; set; } = null!;
 
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
       var provider = services.BuildServiceProvider();
       ApplicationContext = provider.GetRequiredService<ApplicationContext>();
 
-      var root = Root.NewEditableRoot();
+      var root = await Root.NewEditableRootAsync();
       var idei = (IDataErrorInfo)root;
 
       root.PropertyChanged += (o, e) =>

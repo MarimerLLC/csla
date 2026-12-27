@@ -24,19 +24,19 @@ namespace BusinessLibrary
     }
 
     [Create, RunLocal]
-    private void Create()
+    private async Task Create()
     {
       Id = -1;
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]
-    private void Fetch(int id, [Inject]DataAccess.IPersonDal dal)
+    private async Task Fetch(int id, [Inject]DataAccess.IPersonDal dal)
     {
       var data = dal.Get(id);
       using (BypassPropertyChecks)
         Csla.Data.DataMapper.Map(data, this);
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Insert]

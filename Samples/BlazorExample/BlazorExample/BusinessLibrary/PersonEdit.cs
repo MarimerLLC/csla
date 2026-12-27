@@ -40,9 +40,10 @@ namespace BusinessLibrary
     }
 
     [Create]
-    private void Create()
+    private async Task Create()
     {
       LoadProperty(IdProperty, -1);
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]

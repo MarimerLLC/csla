@@ -1,4 +1,5 @@
-﻿using Csla;
+﻿using System.Threading.Tasks;
+using Csla;
 using Csla.Server;
 using BusinessLibrary;
 
@@ -9,12 +10,12 @@ namespace DataAccess
     public LineItemFactory(ApplicationContext applicationContext)
       : base(applicationContext) { }
 
-    public LineItem Create()
+    public async Task<LineItem> Create()
     {
       var obj = ApplicationContext.CreateInstanceDI<LineItem>();
       MarkAsChild(obj);
       MarkNew(obj);
-      CheckRules(obj);
+      await CheckRulesAsync(obj);
       return obj;
     }
   }

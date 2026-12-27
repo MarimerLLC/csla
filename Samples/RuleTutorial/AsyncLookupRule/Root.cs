@@ -106,10 +106,10 @@ namespace AsyncLookupRule
     /// </summary>
     /// <returns>
     /// </returns>
-    public static Root NewEditableRoot()
+    public static async Task<Root> NewEditableRootAsync()
     {
       var portal = Program.ApplicationContext.GetRequiredService<IDataPortal<Root>>();
-      return portal.Create();
+      return await portal.CreateAsync();
     }
 
 
@@ -119,9 +119,9 @@ namespace AsyncLookupRule
     /// The data portal_ create.
     /// </summary>
     [Create]
-    private void DataPortal_Create()
+    private async Task DataPortal_Create()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
   }
 }

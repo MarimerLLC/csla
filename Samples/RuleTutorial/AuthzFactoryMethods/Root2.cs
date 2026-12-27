@@ -42,10 +42,10 @@ namespace AuthzFactoryMethods
     /// </summary>
     /// <returns>
     /// </returns>
-    public static Root2 NewEditableRoot()
+    public static async Task<Root2> NewEditableRootAsync()
     {
       var portal = Program.ApplicationContext.GetRequiredService<IDataPortal<Root2>>();
-      return portal.Create();
+      return await portal.CreateAsync();
     }
 
     /// <summary>
@@ -59,9 +59,9 @@ namespace AuthzFactoryMethods
     #region Data Access
 
     [Create]
-    private void DataPortal_Create()
+    private async Task DataPortal_Create()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     #endregion

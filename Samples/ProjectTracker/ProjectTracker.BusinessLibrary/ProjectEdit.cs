@@ -111,9 +111,9 @@ namespace ProjectTracker.Library
 
     [Create]
     [RunLocal]
-    private void Create()
+    private async Task Create()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]

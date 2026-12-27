@@ -163,6 +163,7 @@ Now that the data access layer exists the `PersonEdit` business class can be enh
 
 ```csharp
 using System;
+using System.Threading.Tasks;
 using Csla;
 using DataAccessLayer;
 using System.ComponentModel.DataAnnotations;
@@ -182,7 +183,7 @@ namespace BusinessLayer
     public partial string LastName { get; set; }
 
     [Create]
-    private void Create([Inject] PersonDal dal)
+    private async Task Create([Inject] PersonDal dal)
     {
       var dto = dal.Create();
       using (BypassPropertyChecks)
@@ -191,7 +192,7 @@ namespace BusinessLayer
         FirstName = dto.FirstName;
         LastName = dto.LastName;
       }
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]
@@ -283,6 +284,7 @@ using Csla;
 using Csla.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Threading.Tasks;
 
 namespace CslaFastStart
 {
@@ -290,7 +292,7 @@ namespace CslaFastStart
   {
     private static IServiceProvider ServiceProvider { get; set; }
 
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       // Set up dependency injection
       var services = new ServiceCollection();
@@ -302,7 +304,7 @@ namespace CslaFastStart
       var dpFactory = ServiceProvider.GetRequiredService<IDataPortalFactory>();
 
       Console.WriteLine("Creating a new person");
-      var person = dpFactory.GetPortal<PersonEdit>().Create();
+      var person = await dpFactory.GetPortal<PersonEdit>().CreateAsync();
       Console.Write("Enter first name: ");
       person.FirstName = Console.ReadLine();
       Console.Write("Enter last name: ");
@@ -332,7 +334,7 @@ Key differences from older CSLA versions:
 - **DI container setup**: `services.AddCsla()` registers all CSLA services
 - **Service registration**: `services.AddTransient<PersonDal>()` registers the DAL for injection
 - **`IDataPortalFactory`**: Used to obtain typed data portal instances
-- **`dpFactory.GetPortal<PersonEdit>().Create()`**: Replaces the static `DataPortal.Create<T>()` method
+- **`await dpFactory.GetPortal<PersonEdit>().CreateAsync()`**: Replaces the static `DataPortal.Create<T>()` method. The `Create` operation awaits `CheckRulesAsync`, so it must be called with `CreateAsync`
 
 Also notice how the domain object's `IsSavable` property is used to determine whether the object can be saved. Normally if it can't be saved it is due to broken business rules, and this code shows one way to list all the broken rules that make the object invalid.
 

@@ -48,15 +48,9 @@ public class IntegrationRuleTest<T> : ObjectFactory where T : Csla.BusinessBase<
       RulesCompletedWaitHandle.Set();
   }
 
-  public void CheckRules()
+  public async Task CheckRulesAsync()
   {
-    CheckRules(1000);
-  }
-
-  public void CheckRules(int maxMillisecondsToWait)
-  {
-    RulesCompletedWaitHandle.Reset();
-    ((ICheckRules)BusinessObject).CheckRules();
-    RulesCompletedWaitHandle.WaitOne(maxMillisecondsToWait);
+    // completes when the sync and async rules have completed
+    await ((ICheckRules)BusinessObject).CheckRulesAsync();
   }
 }

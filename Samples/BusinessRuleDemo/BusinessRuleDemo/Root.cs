@@ -109,7 +109,7 @@ namespace BusinessRuleDemo
     }
 
     [Create]
-    private void Create()
+    private async Task Create()
     {
       using (BypassPropertyChecks)
       {
@@ -117,7 +117,7 @@ namespace BusinessRuleDemo
         Num2 = 6001;
         Country = "UZ";
       }
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
   }
 }

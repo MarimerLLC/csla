@@ -92,7 +92,7 @@ else
             }
             else
             {
-                _currentRole = roleEditChildPortal.PortalCreate();
+                _currentRole = await roleEditChildPortal.PortalCreateAsync();
                 vm.Model?.Add(_currentRole);
             }
         }

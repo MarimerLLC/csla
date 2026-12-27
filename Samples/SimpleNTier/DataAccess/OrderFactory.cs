@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Csla;
 using Csla.Reflection;
 using Csla.Server;
@@ -14,12 +15,12 @@ namespace DataAccess
     public OrderFactory(ApplicationContext applicationContext)
       : base(applicationContext) { }
 
-    public Order Create()
+    public async Task<Order> Create()
     {
       var obj = ApplicationContext.CreateInstanceDI<Order>();
       LoadProperty(obj, Order.IdProperty, -1);
       MarkNew(obj);
-      CheckRules(obj);
+      await CheckRulesAsync(obj);
       return obj;
     }
 
@@ -73,7 +74,7 @@ namespace DataAccess
       return obj;
     }
 
-    public Order Update(Order obj)
+    public async Task<Order> Update(Order obj)
     {
       if (obj.IsDeleted)
       {
@@ -81,7 +82,7 @@ namespace DataAccess
         {
           // delete data
           Delete(obj.Id);
-          return Create();
+          return await Create();
         }
         MarkNew(obj);
       }

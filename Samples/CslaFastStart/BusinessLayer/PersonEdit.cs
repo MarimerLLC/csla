@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using Csla;
 using DataAccessLayer;
 using System.ComponentModel.DataAnnotations;
@@ -17,7 +18,7 @@ namespace BusinessLayer
     public partial string LastName { get; set; }
 
     [Create]
-    private void Create([Inject] PersonDal dal)
+    private async Task Create([Inject] PersonDal dal)
     {
       var dto = dal.Create();
       using (BypassPropertyChecks)
@@ -26,7 +27,7 @@ namespace BusinessLayer
         FirstName = dto.FirstName;
         LastName = dto.LastName;
       }
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [Fetch]

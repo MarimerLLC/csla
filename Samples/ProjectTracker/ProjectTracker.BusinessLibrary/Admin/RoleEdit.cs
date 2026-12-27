@@ -48,9 +48,9 @@ namespace ProjectTracker.Library.Admin
     }
 
     [CreateChild]
-    private void Create()
+    private async Task Create()
     {
-      BusinessRules.CheckRules();
+      await BusinessRules.CheckRulesAsync();
     }
 
     [FetchChild]

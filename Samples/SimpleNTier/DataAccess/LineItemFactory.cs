@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Csla;
 using Csla.Reflection;
 using Csla.Server;
@@ -14,12 +15,12 @@ namespace DataAccess
     public LineItemFactory(ApplicationContext applicationContext)
       : base(applicationContext) { }
 
-    public LineItem Create()
+    public async Task<LineItem> Create()
     {
       var obj = ApplicationContext.CreateInstanceDI<LineItem>();
       MarkAsChild(obj);
       MarkNew(obj);
-      CheckRules(obj);
+      await CheckRulesAsync(obj);
       return obj;
     }
 

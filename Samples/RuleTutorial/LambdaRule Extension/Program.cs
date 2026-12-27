@@ -30,14 +30,14 @@ namespace LambdaRules
     /// <param name="args">
     /// The args.
     /// </param>
-    static void Main(string[] args)
+    static async Task Main(string[] args)
     {
       var services = new ServiceCollection();
       services.AddCsla();
       var provider = services.BuildServiceProvider();
       ApplicationContext = provider.GetRequiredService<ApplicationContext>();
 
-      var root = Root.NewEditableRoot();
+      var root = await Root.NewEditableRootAsync();
       var idei = (IDataErrorInfo)root;
 
       var err1 = idei[Root.Num1Property.Name];

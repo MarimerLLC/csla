@@ -56,7 +56,7 @@ public class SaveGraphBenchmark
 }
 
 [Serializable]
-public class GraphRoot : BusinessBase<GraphRoot>
+public partial class GraphRoot : BusinessBase<GraphRoot>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -83,7 +83,7 @@ public class GraphRoot : BusinessBase<GraphRoot>
 }
 
 [Serializable]
-public class GraphChildList : BusinessListBase<GraphChildList, GraphChild>
+public partial class GraphChildList : BusinessListBase<GraphChildList, GraphChild>
 {
   [CreateChild]
   private void Create()
@@ -92,7 +92,7 @@ public class GraphChildList : BusinessListBase<GraphChildList, GraphChild>
 }
 
 [Serializable]
-public class GraphChild : BusinessBase<GraphChild>
+public partial class GraphChild : BusinessBase<GraphChild>
 {
   public static readonly PropertyInfo<int> IdProperty = RegisterProperty<int>(nameof(Id));
   public int Id

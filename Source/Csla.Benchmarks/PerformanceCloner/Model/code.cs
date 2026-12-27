@@ -2,7 +2,7 @@ using Csla;
 
 namespace PropertyPerf.Client.Model;
 #nullable disable
-public class TestChild1 : BusinessBase<TestChild1>
+public partial class TestChild1 : BusinessBase<TestChild1>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -30,7 +30,7 @@ public class TestChild1 : BusinessBase<TestChild1>
   {
   }
 }
-public class TestChild2 : BusinessBase<TestChild2>
+public partial class TestChild2 : BusinessBase<TestChild2>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -59,7 +59,7 @@ public class TestChild2 : BusinessBase<TestChild2>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild3 : BusinessBase<TestChild3>
+public partial class TestChild3 : BusinessBase<TestChild3>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -88,7 +88,7 @@ public class TestChild3 : BusinessBase<TestChild3>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild4 : BusinessBase<TestChild4>
+public partial class TestChild4 : BusinessBase<TestChild4>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -117,7 +117,7 @@ public class TestChild4 : BusinessBase<TestChild4>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild5 : BusinessBase<TestChild5>
+public partial class TestChild5 : BusinessBase<TestChild5>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -146,7 +146,7 @@ public class TestChild5 : BusinessBase<TestChild5>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild6 : BusinessBase<TestChild6>
+public partial class TestChild6 : BusinessBase<TestChild6>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -175,7 +175,7 @@ public class TestChild6 : BusinessBase<TestChild6>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild7 : BusinessBase<TestChild7>
+public partial class TestChild7 : BusinessBase<TestChild7>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -204,7 +204,7 @@ public class TestChild7 : BusinessBase<TestChild7>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild8 : BusinessBase<TestChild8>
+public partial class TestChild8 : BusinessBase<TestChild8>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -233,7 +233,7 @@ public class TestChild8 : BusinessBase<TestChild8>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild9 : BusinessBase<TestChild9>
+public partial class TestChild9 : BusinessBase<TestChild9>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -262,7 +262,7 @@ public class TestChild9 : BusinessBase<TestChild9>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild10 : BusinessBase<TestChild10>
+public partial class TestChild10 : BusinessBase<TestChild10>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -291,7 +291,7 @@ public class TestChild10 : BusinessBase<TestChild10>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild11 : BusinessBase<TestChild11>
+public partial class TestChild11 : BusinessBase<TestChild11>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -320,7 +320,7 @@ public class TestChild11 : BusinessBase<TestChild11>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild12 : BusinessBase<TestChild12>
+public partial class TestChild12 : BusinessBase<TestChild12>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -349,7 +349,7 @@ public class TestChild12 : BusinessBase<TestChild12>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild13 : BusinessBase<TestChild13>
+public partial class TestChild13 : BusinessBase<TestChild13>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -378,7 +378,7 @@ public class TestChild13 : BusinessBase<TestChild13>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild14 : BusinessBase<TestChild14>
+public partial class TestChild14 : BusinessBase<TestChild14>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -407,7 +407,7 @@ public class TestChild14 : BusinessBase<TestChild14>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild15 : BusinessBase<TestChild15>
+public partial class TestChild15 : BusinessBase<TestChild15>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -436,7 +436,7 @@ public class TestChild15 : BusinessBase<TestChild15>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild16 : BusinessBase<TestChild16>
+public partial class TestChild16 : BusinessBase<TestChild16>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -465,7 +465,7 @@ public class TestChild16 : BusinessBase<TestChild16>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild17 : BusinessBase<TestChild17>
+public partial class TestChild17 : BusinessBase<TestChild17>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -494,7 +494,7 @@ public class TestChild17 : BusinessBase<TestChild17>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild18 : BusinessBase<TestChild18>
+public partial class TestChild18 : BusinessBase<TestChild18>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -523,7 +523,7 @@ public class TestChild18 : BusinessBase<TestChild18>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild19 : BusinessBase<TestChild19>
+public partial class TestChild19 : BusinessBase<TestChild19>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -552,7 +552,7 @@ public class TestChild19 : BusinessBase<TestChild19>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild20 : BusinessBase<TestChild20>
+public partial class TestChild20 : BusinessBase<TestChild20>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -581,7 +581,7 @@ public class TestChild20 : BusinessBase<TestChild20>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild21 : BusinessBase<TestChild21>
+public partial class TestChild21 : BusinessBase<TestChild21>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -610,7 +610,7 @@ public class TestChild21 : BusinessBase<TestChild21>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild22 : BusinessBase<TestChild22>
+public partial class TestChild22 : BusinessBase<TestChild22>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -639,7 +639,7 @@ public class TestChild22 : BusinessBase<TestChild22>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild23 : BusinessBase<TestChild23>
+public partial class TestChild23 : BusinessBase<TestChild23>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -668,7 +668,7 @@ public class TestChild23 : BusinessBase<TestChild23>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild24 : BusinessBase<TestChild24>
+public partial class TestChild24 : BusinessBase<TestChild24>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -697,7 +697,7 @@ public class TestChild24 : BusinessBase<TestChild24>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild25 : BusinessBase<TestChild25>
+public partial class TestChild25 : BusinessBase<TestChild25>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -726,7 +726,7 @@ public class TestChild25 : BusinessBase<TestChild25>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild26 : BusinessBase<TestChild26>
+public partial class TestChild26 : BusinessBase<TestChild26>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -755,7 +755,7 @@ public class TestChild26 : BusinessBase<TestChild26>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild27 : BusinessBase<TestChild27>
+public partial class TestChild27 : BusinessBase<TestChild27>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -784,7 +784,7 @@ public class TestChild27 : BusinessBase<TestChild27>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild28 : BusinessBase<TestChild28>
+public partial class TestChild28 : BusinessBase<TestChild28>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -813,7 +813,7 @@ public class TestChild28 : BusinessBase<TestChild28>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild29 : BusinessBase<TestChild29>
+public partial class TestChild29 : BusinessBase<TestChild29>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -842,7 +842,7 @@ public class TestChild29 : BusinessBase<TestChild29>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild30 : BusinessBase<TestChild30>
+public partial class TestChild30 : BusinessBase<TestChild30>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -871,7 +871,7 @@ public class TestChild30 : BusinessBase<TestChild30>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild31 : BusinessBase<TestChild31>
+public partial class TestChild31 : BusinessBase<TestChild31>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -900,7 +900,7 @@ public class TestChild31 : BusinessBase<TestChild31>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild32 : BusinessBase<TestChild32>
+public partial class TestChild32 : BusinessBase<TestChild32>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -929,7 +929,7 @@ public class TestChild32 : BusinessBase<TestChild32>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild33 : BusinessBase<TestChild33>
+public partial class TestChild33 : BusinessBase<TestChild33>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -958,7 +958,7 @@ public class TestChild33 : BusinessBase<TestChild33>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild34 : BusinessBase<TestChild34>
+public partial class TestChild34 : BusinessBase<TestChild34>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -987,7 +987,7 @@ public class TestChild34 : BusinessBase<TestChild34>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild35 : BusinessBase<TestChild35>
+public partial class TestChild35 : BusinessBase<TestChild35>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1016,7 +1016,7 @@ public class TestChild35 : BusinessBase<TestChild35>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild36 : BusinessBase<TestChild36>
+public partial class TestChild36 : BusinessBase<TestChild36>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1045,7 +1045,7 @@ public class TestChild36 : BusinessBase<TestChild36>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild37 : BusinessBase<TestChild37>
+public partial class TestChild37 : BusinessBase<TestChild37>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1074,7 +1074,7 @@ public class TestChild37 : BusinessBase<TestChild37>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild38 : BusinessBase<TestChild38>
+public partial class TestChild38 : BusinessBase<TestChild38>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1103,7 +1103,7 @@ public class TestChild38 : BusinessBase<TestChild38>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild39 : BusinessBase<TestChild39>
+public partial class TestChild39 : BusinessBase<TestChild39>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1132,7 +1132,7 @@ public class TestChild39 : BusinessBase<TestChild39>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild40 : BusinessBase<TestChild40>
+public partial class TestChild40 : BusinessBase<TestChild40>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1161,7 +1161,7 @@ public class TestChild40 : BusinessBase<TestChild40>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild41 : BusinessBase<TestChild41>
+public partial class TestChild41 : BusinessBase<TestChild41>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1190,7 +1190,7 @@ public class TestChild41 : BusinessBase<TestChild41>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild42 : BusinessBase<TestChild42>
+public partial class TestChild42 : BusinessBase<TestChild42>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1219,7 +1219,7 @@ public class TestChild42 : BusinessBase<TestChild42>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild43 : BusinessBase<TestChild43>
+public partial class TestChild43 : BusinessBase<TestChild43>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1248,7 +1248,7 @@ public class TestChild43 : BusinessBase<TestChild43>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild44 : BusinessBase<TestChild44>
+public partial class TestChild44 : BusinessBase<TestChild44>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1277,7 +1277,7 @@ public class TestChild44 : BusinessBase<TestChild44>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild45 : BusinessBase<TestChild45>
+public partial class TestChild45 : BusinessBase<TestChild45>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1306,7 +1306,7 @@ public class TestChild45 : BusinessBase<TestChild45>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild46 : BusinessBase<TestChild46>
+public partial class TestChild46 : BusinessBase<TestChild46>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1335,7 +1335,7 @@ public class TestChild46 : BusinessBase<TestChild46>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild47 : BusinessBase<TestChild47>
+public partial class TestChild47 : BusinessBase<TestChild47>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1364,7 +1364,7 @@ public class TestChild47 : BusinessBase<TestChild47>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild48 : BusinessBase<TestChild48>
+public partial class TestChild48 : BusinessBase<TestChild48>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1393,7 +1393,7 @@ public class TestChild48 : BusinessBase<TestChild48>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild49 : BusinessBase<TestChild49>
+public partial class TestChild49 : BusinessBase<TestChild49>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1422,7 +1422,7 @@ public class TestChild49 : BusinessBase<TestChild49>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild50 : BusinessBase<TestChild50>
+public partial class TestChild50 : BusinessBase<TestChild50>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1451,7 +1451,7 @@ public class TestChild50 : BusinessBase<TestChild50>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild51 : BusinessBase<TestChild51>
+public partial class TestChild51 : BusinessBase<TestChild51>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1480,7 +1480,7 @@ public class TestChild51 : BusinessBase<TestChild51>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild52 : BusinessBase<TestChild52>
+public partial class TestChild52 : BusinessBase<TestChild52>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1509,7 +1509,7 @@ public class TestChild52 : BusinessBase<TestChild52>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild53 : BusinessBase<TestChild53>
+public partial class TestChild53 : BusinessBase<TestChild53>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1538,7 +1538,7 @@ public class TestChild53 : BusinessBase<TestChild53>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild54 : BusinessBase<TestChild54>
+public partial class TestChild54 : BusinessBase<TestChild54>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1567,7 +1567,7 @@ public class TestChild54 : BusinessBase<TestChild54>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild55 : BusinessBase<TestChild55>
+public partial class TestChild55 : BusinessBase<TestChild55>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1596,7 +1596,7 @@ public class TestChild55 : BusinessBase<TestChild55>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild56 : BusinessBase<TestChild56>
+public partial class TestChild56 : BusinessBase<TestChild56>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1625,7 +1625,7 @@ public class TestChild56 : BusinessBase<TestChild56>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild57 : BusinessBase<TestChild57>
+public partial class TestChild57 : BusinessBase<TestChild57>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1654,7 +1654,7 @@ public class TestChild57 : BusinessBase<TestChild57>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild58 : BusinessBase<TestChild58>
+public partial class TestChild58 : BusinessBase<TestChild58>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1683,7 +1683,7 @@ public class TestChild58 : BusinessBase<TestChild58>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild59 : BusinessBase<TestChild59>
+public partial class TestChild59 : BusinessBase<TestChild59>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1712,7 +1712,7 @@ public class TestChild59 : BusinessBase<TestChild59>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild60 : BusinessBase<TestChild60>
+public partial class TestChild60 : BusinessBase<TestChild60>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1741,7 +1741,7 @@ public class TestChild60 : BusinessBase<TestChild60>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild61 : BusinessBase<TestChild61>
+public partial class TestChild61 : BusinessBase<TestChild61>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1770,7 +1770,7 @@ public class TestChild61 : BusinessBase<TestChild61>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild62 : BusinessBase<TestChild62>
+public partial class TestChild62 : BusinessBase<TestChild62>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1799,7 +1799,7 @@ public class TestChild62 : BusinessBase<TestChild62>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild63 : BusinessBase<TestChild63>
+public partial class TestChild63 : BusinessBase<TestChild63>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1828,7 +1828,7 @@ public class TestChild63 : BusinessBase<TestChild63>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild64 : BusinessBase<TestChild64>
+public partial class TestChild64 : BusinessBase<TestChild64>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1857,7 +1857,7 @@ public class TestChild64 : BusinessBase<TestChild64>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild65 : BusinessBase<TestChild65>
+public partial class TestChild65 : BusinessBase<TestChild65>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1886,7 +1886,7 @@ public class TestChild65 : BusinessBase<TestChild65>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild66 : BusinessBase<TestChild66>
+public partial class TestChild66 : BusinessBase<TestChild66>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1915,7 +1915,7 @@ public class TestChild66 : BusinessBase<TestChild66>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild67 : BusinessBase<TestChild67>
+public partial class TestChild67 : BusinessBase<TestChild67>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1944,7 +1944,7 @@ public class TestChild67 : BusinessBase<TestChild67>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild68 : BusinessBase<TestChild68>
+public partial class TestChild68 : BusinessBase<TestChild68>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -1973,7 +1973,7 @@ public class TestChild68 : BusinessBase<TestChild68>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild69 : BusinessBase<TestChild69>
+public partial class TestChild69 : BusinessBase<TestChild69>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2002,7 +2002,7 @@ public class TestChild69 : BusinessBase<TestChild69>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild70 : BusinessBase<TestChild70>
+public partial class TestChild70 : BusinessBase<TestChild70>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2031,7 +2031,7 @@ public class TestChild70 : BusinessBase<TestChild70>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild71 : BusinessBase<TestChild71>
+public partial class TestChild71 : BusinessBase<TestChild71>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2060,7 +2060,7 @@ public class TestChild71 : BusinessBase<TestChild71>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild72 : BusinessBase<TestChild72>
+public partial class TestChild72 : BusinessBase<TestChild72>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2089,7 +2089,7 @@ public class TestChild72 : BusinessBase<TestChild72>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild73 : BusinessBase<TestChild73>
+public partial class TestChild73 : BusinessBase<TestChild73>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2118,7 +2118,7 @@ public class TestChild73 : BusinessBase<TestChild73>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild74 : BusinessBase<TestChild74>
+public partial class TestChild74 : BusinessBase<TestChild74>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2147,7 +2147,7 @@ public class TestChild74 : BusinessBase<TestChild74>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild75 : BusinessBase<TestChild75>
+public partial class TestChild75 : BusinessBase<TestChild75>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2176,7 +2176,7 @@ public class TestChild75 : BusinessBase<TestChild75>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild76 : BusinessBase<TestChild76>
+public partial class TestChild76 : BusinessBase<TestChild76>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2205,7 +2205,7 @@ public class TestChild76 : BusinessBase<TestChild76>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild77 : BusinessBase<TestChild77>
+public partial class TestChild77 : BusinessBase<TestChild77>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2234,7 +2234,7 @@ public class TestChild77 : BusinessBase<TestChild77>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild78 : BusinessBase<TestChild78>
+public partial class TestChild78 : BusinessBase<TestChild78>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2263,7 +2263,7 @@ public class TestChild78 : BusinessBase<TestChild78>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild79 : BusinessBase<TestChild79>
+public partial class TestChild79 : BusinessBase<TestChild79>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2292,7 +2292,7 @@ public class TestChild79 : BusinessBase<TestChild79>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild80 : BusinessBase<TestChild80>
+public partial class TestChild80 : BusinessBase<TestChild80>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2321,7 +2321,7 @@ public class TestChild80 : BusinessBase<TestChild80>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild81 : BusinessBase<TestChild81>
+public partial class TestChild81 : BusinessBase<TestChild81>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2350,7 +2350,7 @@ public class TestChild81 : BusinessBase<TestChild81>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild82 : BusinessBase<TestChild82>
+public partial class TestChild82 : BusinessBase<TestChild82>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2379,7 +2379,7 @@ public class TestChild82 : BusinessBase<TestChild82>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild83 : BusinessBase<TestChild83>
+public partial class TestChild83 : BusinessBase<TestChild83>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2408,7 +2408,7 @@ public class TestChild83 : BusinessBase<TestChild83>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild84 : BusinessBase<TestChild84>
+public partial class TestChild84 : BusinessBase<TestChild84>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2437,7 +2437,7 @@ public class TestChild84 : BusinessBase<TestChild84>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild85 : BusinessBase<TestChild85>
+public partial class TestChild85 : BusinessBase<TestChild85>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2466,7 +2466,7 @@ public class TestChild85 : BusinessBase<TestChild85>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild86 : BusinessBase<TestChild86>
+public partial class TestChild86 : BusinessBase<TestChild86>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2495,7 +2495,7 @@ public class TestChild86 : BusinessBase<TestChild86>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild87 : BusinessBase<TestChild87>
+public partial class TestChild87 : BusinessBase<TestChild87>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2524,7 +2524,7 @@ public class TestChild87 : BusinessBase<TestChild87>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild88 : BusinessBase<TestChild88>
+public partial class TestChild88 : BusinessBase<TestChild88>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2553,7 +2553,7 @@ public class TestChild88 : BusinessBase<TestChild88>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild89 : BusinessBase<TestChild89>
+public partial class TestChild89 : BusinessBase<TestChild89>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2582,7 +2582,7 @@ public class TestChild89 : BusinessBase<TestChild89>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild90 : BusinessBase<TestChild90>
+public partial class TestChild90 : BusinessBase<TestChild90>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2611,7 +2611,7 @@ public class TestChild90 : BusinessBase<TestChild90>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild91 : BusinessBase<TestChild91>
+public partial class TestChild91 : BusinessBase<TestChild91>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2640,7 +2640,7 @@ public class TestChild91 : BusinessBase<TestChild91>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild92 : BusinessBase<TestChild92>
+public partial class TestChild92 : BusinessBase<TestChild92>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2669,7 +2669,7 @@ public class TestChild92 : BusinessBase<TestChild92>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild93 : BusinessBase<TestChild93>
+public partial class TestChild93 : BusinessBase<TestChild93>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2698,7 +2698,7 @@ public class TestChild93 : BusinessBase<TestChild93>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild94 : BusinessBase<TestChild94>
+public partial class TestChild94 : BusinessBase<TestChild94>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2727,7 +2727,7 @@ public class TestChild94 : BusinessBase<TestChild94>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild95 : BusinessBase<TestChild95>
+public partial class TestChild95 : BusinessBase<TestChild95>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2756,7 +2756,7 @@ public class TestChild95 : BusinessBase<TestChild95>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild96 : BusinessBase<TestChild96>
+public partial class TestChild96 : BusinessBase<TestChild96>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2785,7 +2785,7 @@ public class TestChild96 : BusinessBase<TestChild96>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild97 : BusinessBase<TestChild97>
+public partial class TestChild97 : BusinessBase<TestChild97>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2814,7 +2814,7 @@ public class TestChild97 : BusinessBase<TestChild97>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild98 : BusinessBase<TestChild98>
+public partial class TestChild98 : BusinessBase<TestChild98>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name
@@ -2843,7 +2843,7 @@ public class TestChild98 : BusinessBase<TestChild98>
     LoadProperty(TestChild1ValueProperty, portal.CreateChild());
   }
 }
-public class TestChild99 : BusinessBase<TestChild99>
+public partial class TestChild99 : BusinessBase<TestChild99>
 {
   public static readonly PropertyInfo<string> NameProperty = RegisterProperty<string>(nameof(Name));
   public string Name

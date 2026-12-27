@@ -2,7 +2,7 @@
 
 namespace PropertyPerf.Client.Model;
 
-public class ChildList : BusinessListBase<ChildList, ChildType1>
+public partial class ChildList : BusinessListBase<ChildList, ChildType1>
 {
     [FetchChild]
     private async Task Fetch([Inject] IChildDataPortal<ChildType1> portal)

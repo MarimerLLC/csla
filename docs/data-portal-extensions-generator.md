@@ -62,10 +62,9 @@ public partial class OrderExistsCommand : CommandBase<OrderExistsCommand>
 }
 ```
 
-Starting with CSLA 11.0.1, such a class also gets an overload of the execute method that takes the command object, and a `CreateAndExecute` method for each `[Create]` method, with the criteria of that method:
+Starting with CSLA 11.0.1, such a class also gets a `CreateAndExecute` method for each `[Create]` method, with the criteria of that method:
 
 ```csharp
-Task<OrderExistsCommand> PortalExecuteAsync(this IDataPortal<OrderExistsCommand> portal, OrderExistsCommand command);
 Task<OrderExistsCommand> PortalCreateAndExecuteAsync(this IDataPortal<OrderExistsCommand> portal, string orderNumber, bool strict);
 ```
 
@@ -74,6 +73,8 @@ So the command can be created and executed in one call:
 ```csharp
 var command = await portal.PortalCreateAndExecuteAsync("4711", true);
 ```
+
+To change the command between the two steps, create it with `PortalCreateAsync` and pass it to `IDataPortal<T>.ExecuteAsync(command)`, which is already strongly typed.
 
 The prefix, the build properties and `[NoDataPortalExtension]` apply to these methods too. `PortalCreateAndExecuteAsync` calls the data portal twice, just like creating and executing the command in two steps; mark the `[Create]` method with `[RunLocal]` to avoid a server call for the create. If an operation method of the class already produces an extension method with the same name and parameters, that one is generated instead.
 

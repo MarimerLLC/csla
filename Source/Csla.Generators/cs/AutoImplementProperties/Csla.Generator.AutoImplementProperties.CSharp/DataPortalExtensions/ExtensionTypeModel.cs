@@ -51,7 +51,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalExtensions
 
     public bool IsCslaObject { get; init; }
 
-    /// <summary>The type is a command object, so the data portal can execute an existing instance.</summary>
+    /// <summary>The type is a command object, so the data portal can create and then execute it.</summary>
     public bool IsCommandObject { get; init; }
 
     public TypeVisibility Visibility { get; init; }

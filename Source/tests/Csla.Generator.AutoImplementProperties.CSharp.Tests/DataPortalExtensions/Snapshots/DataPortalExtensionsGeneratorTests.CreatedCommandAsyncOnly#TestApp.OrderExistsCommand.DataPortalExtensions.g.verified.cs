@@ -32,12 +32,6 @@ namespace TestApp
     }
 
     /// <summary>
-    /// Executes an existing <see cref="global::TestApp.OrderExistsCommand"/> command object, invoking its <c>Execute()</c> Execute operation.
-    /// </summary>
-    public static global::System.Threading.Tasks.Task<global::TestApp.OrderExistsCommand> TypedExecute(this global::Csla.IDataPortal<global::TestApp.OrderExistsCommand> portal, global::TestApp.OrderExistsCommand command)
-      => portal.ExecuteAsync(command);
-
-    /// <summary>
     /// Creates a <see cref="global::TestApp.OrderExistsCommand"/> command object using its <c>Create(string)</c> Create operation, and then executes it.
     /// </summary>
     public static async global::System.Threading.Tasks.Task<global::TestApp.OrderExistsCommand> TypedCreateAndExecute(this global::Csla.IDataPortal<global::TestApp.OrderExistsCommand> portal, string orderNumber)

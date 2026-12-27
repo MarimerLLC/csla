@@ -592,7 +592,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalExtensio
       await VerifyWithDiagnostics(source);
     }
 
-    [TestMethod(DisplayName = "A command executed without criteria gets a command overload and create-and-execute methods")]
+    [TestMethod(DisplayName = "A command executed without criteria gets create-and-execute methods")]
     public async Task CreatedCommand()
     {
       var source = """
@@ -655,7 +655,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalExtensio
       await VerifyWithDiagnostics(source);
     }
 
-    [TestMethod(DisplayName = "The command methods follow the async suffix and sync settings")]
+    [TestMethod(DisplayName = "Create-and-execute methods follow the async suffix and sync settings")]
     public async Task CreatedCommandAsyncOnly()
     {
       var source = """
@@ -678,8 +678,8 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalExtensio
       await VerifyWithDiagnostics(source, Options(("CslaDataPortalExtensionsAsyncSuffix", "none"), ("CslaGenerateSyncDataPortalExtensions", "false")));
     }
 
-    [TestMethod(DisplayName = "Command methods are not generated without an eligible execute method, or when an operation already has the signature")]
-    public async Task CommandMethodsNotGenerated()
+    [TestMethod(DisplayName = "Create-and-execute methods are not generated without an eligible execute method, or when an operation already has the signature")]
+    public async Task CreateAndExecuteNotGenerated()
     {
       var source = """
         using Csla;
@@ -725,9 +725,6 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.Tests.DataPortalExtensio
 
             [Execute]
             private void Run() { }
-
-            [Execute]
-            private void Run(ConflictingCommand other) { }
 
             [Execute]
             private void CreateAndExecute(int id) { }

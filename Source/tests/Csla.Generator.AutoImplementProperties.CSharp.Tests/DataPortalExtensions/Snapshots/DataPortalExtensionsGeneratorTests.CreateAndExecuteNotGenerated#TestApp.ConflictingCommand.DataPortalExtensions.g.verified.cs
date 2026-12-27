@@ -54,28 +54,6 @@ namespace TestApp
     }
 
     /// <summary>
-    /// Invokes the <c>Run(ConflictingCommand)</c> Execute operation of <see cref="global::TestApp.ConflictingCommand"/>.
-    /// </summary>
-    [global::Csla.GeneratedDataPortalExtension("ExecuteAsync")]
-    public static global::System.Threading.Tasks.Task<global::TestApp.ConflictingCommand> RunAsync(this global::Csla.IDataPortal<global::TestApp.ConflictingCommand> portal, global::TestApp.ConflictingCommand other)
-    {
-      if (portal is global::Csla.IDataPortalOperationInvoker<global::TestApp.ConflictingCommand> __invoker)
-        return __invoker.ExecuteByOperationAsync("Execute__ConflictingCommand", false, new object?[] { other });
-      return portal.ExecuteAsync(new object?[] { other });
-    }
-
-    /// <summary>
-    /// Invokes the <c>Run(ConflictingCommand)</c> Execute operation of <see cref="global::TestApp.ConflictingCommand"/>.
-    /// </summary>
-    [global::Csla.GeneratedDataPortalExtension("Execute")]
-    public static global::TestApp.ConflictingCommand Run(this global::Csla.IDataPortal<global::TestApp.ConflictingCommand> portal, global::TestApp.ConflictingCommand other)
-    {
-      if (portal is global::Csla.IDataPortalOperationInvoker<global::TestApp.ConflictingCommand> __invoker)
-        return __invoker.ExecuteByOperation("Execute__ConflictingCommand", false, new object?[] { other });
-      return portal.Execute(new object?[] { other });
-    }
-
-    /// <summary>
     /// Invokes the <c>CreateAndExecute(int)</c> Execute operation of <see cref="global::TestApp.ConflictingCommand"/>.
     /// </summary>
     [global::Csla.GeneratedDataPortalExtension("ExecuteAsync")]

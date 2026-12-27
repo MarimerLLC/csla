@@ -270,27 +270,6 @@ namespace Csla.Test.DataPortal
     }
 
     [TestMethod]
-    public async Task ExecuteAsync_ExistingCommand_KeepsCreatedState()
-    {
-      var portal = _testHost.GetDataPortal<ExtensionCreatedCommand>();
-      var cmd = await portal.PortalNewAsync("ab", 2);
-
-      cmd = await portal.PortalRunAsync(cmd);
-
-      cmd.Result.Should().Be("abab");
-    }
-
-    [TestMethod]
-    public void Execute_Sync_ExistingCommand_KeepsCreatedState()
-    {
-      var portal = _testHost.GetDataPortal<ExtensionCreatedCommand>();
-
-      var cmd = portal.PortalRun(portal.PortalNew("ab", 1));
-
-      cmd.Result.Should().Be("ab");
-    }
-
-    [TestMethod]
     public async Task ExecuteAsync_WithoutCommand_DoesNotCreate()
     {
       var cmd = await _testHost.GetDataPortal<ExtensionCreatedCommand>().PortalRunAsync();

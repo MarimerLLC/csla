@@ -45,6 +45,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
     public const string NoDataPortalExtensionAttributeName = "Csla.NoDataPortalExtensionAttribute";
     public const string DataPortalExtensionsAttributeName = "Csla.DataPortalExtensionsAttribute";
     public const string CslaObjectInterfaceName = "Csla.Core.ICslaObject";
+    public const string CommandObjectInterfaceName = "Csla.Core.ICommandObject";
     public const string OperationsInterfaceName = "IDataPortalOperations";
 
     private const string OperationMappingName = "Csla.Server.IDataPortalOperationMapping";
@@ -209,6 +210,7 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations
         ImplementsNamedOperationMapping = type.Interfaces.Any(i => i.ToDisplayString() == NamedOperationMappingName),
         IsRecord = type.IsRecord,
         IsCslaObject = type.AllInterfaces.Any(i => i.ToDisplayString() == CslaObjectInterfaceName),
+        IsCommandObject = type.AllInterfaces.Any(i => i.ToDisplayString() == CommandObjectInterfaceName),
         Visibility = GetVisibility(type),
         HasExtensionsAttribute = extensionsAttribute is not null,
         ExtensionsPrefix = GetPrefix(extensionsAttribute),

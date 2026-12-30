@@ -59,6 +59,9 @@ namespace Csla.Generator.AutoImplementProperties.CSharp.DataPortalOperations.Mod
     /// <summary>The type implements Csla.Core.ICslaObject.</summary>
     public bool IsCslaObject { get; init; }
 
+    /// <summary>The type implements Csla.Core.ICommandObject, as types deriving from CommandBase do.</summary>
+    public bool IsCommandObject { get; init; }
+
     public TypeVisibility Visibility { get; init; }
 
     /// <summary>The type has the DataPortalExtensions attribute.</summary>
